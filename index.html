@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e3a8a">
+<title>Boletim Diário de Controle de Operação</title>
+<style>
+  :root{
+    --az:#1e3a8a; --az2:#2563eb; --cz:#f1f5f9; --bd:#cbd5e1; --tx:#0f172a; --tx2:#475569;
+    --ok:#16a34a; --okbg:#dcfce7; --am:#fef9c3; --bg:#e8eef7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:15px}
+  header{background:var(--az);color:#fff;padding:10px 14px calc(10px) 14px;position:sticky;top:0;z-index:20;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+  header h1{font-size:15px;margin:0;font-weight:700;letter-spacing:.2px}
+  header .sub{font-size:11.5px;opacity:.85;margin-top:2px}
+  .salvo{float:right;font-size:11px;background:rgba(255,255,255,.15);padding:3px 8px;border-radius:10px;margin-top:-1px}
+  main{max-width:1100px;margin:0 auto;padding:10px 10px 110px}
+  .card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--az);margin:0 0 8px}
+  label.f{display:block;font-size:11.5px;color:var(--tx2);margin-bottom:3px}
+  input,select,textarea{font:inherit;color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px 10px;width:100%;background:#fff}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--az2);border-color:var(--az2)}
+  textarea{min-height:80px;resize:vertical}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  @media(min-width:700px){.gw{grid-template-columns:2fr 1fr 1fr}}
+  .seg{display:flex;background:var(--cz);border-radius:10px;padding:3px;gap:3px}
+  .seg button{flex:1;border:0;background:transparent;padding:8px 4px;border-radius:8px;font:inherit;font-size:13px;color:var(--tx2);cursor:pointer}
+  .seg button.on{background:#fff;color:var(--az);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .horas{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin}
+  .hora{flex:0 0 auto;min-width:54px;border:1px solid var(--bd);background:#fff;border-radius:10px;padding:6px 6px 5px;text-align:center;cursor:pointer;font:inherit}
+  .hora b{display:block;font-size:15px}
+  .hora small{display:block;font-size:10px;color:var(--tx2)}
+  .hora.cheia{background:var(--okbg);border-color:#86efac}
+  .hora.parcial{background:var(--am);border-color:#fde047}
+  .hora.sel{outline:3px solid var(--az2);outline-offset:-1px}
+  .grupo{border-top:1px solid var(--cz);padding-top:8px;margin-top:8px}
+  .grupo:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .grupo h3{font-size:12px;margin:0 0 6px;color:var(--tx)}
+  .grupo h3 span{font-weight:400;color:var(--tx2)}
+  .campos{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+  .campos input{text-align:center;font-size:16px;padding:9px 4px}
+  .auto{font-size:10px;color:var(--ok)}
+  .nav{display:flex;gap:8px;margin-top:12px}
+  .btn{border:0;border-radius:10px;padding:11px 14px;font:inherit;font-weight:600;cursor:pointer;background:var(--cz);color:var(--tx)}
+  .btn.pri{background:var(--az);color:#fff}
+  .btn.ok{background:var(--ok);color:#fff}
+  .btn.wa{background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px}
+  .btn.wa svg{width:18px;height:18px;fill:#fff;flex:0 0 auto}
+  .btn:disabled{opacity:.4}
+  .nav .btn{flex:1}
+  .barra{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--bd);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:30;box-shadow:0 -2px 8px rgba(0,0,0,.08)}
+  .barra .btn{flex:1;font-size:14px}
+  .tabwrap{overflow:auto;max-height:70vh;border:1px solid var(--bd);border-radius:8px}
+  table.grade{border-collapse:collapse;font-size:12px;min-width:100%}
+  table.grade th,table.grade td{border:1px solid var(--bd);padding:0;text-align:center;white-space:nowrap}
+  table.grade th{background:var(--az);color:#fff;font-weight:600;padding:4px 3px;position:sticky;top:0;z-index:2;font-size:11px}
+  table.grade tr.h2 th{top:24px;background:#334d9e}
+  table.grade td.hr{background:var(--cz);font-weight:700;padding:4px 6px;position:sticky;left:0;z-index:1}
+  table.grade input{border:0;border-radius:0;padding:5px 2px;width:56px;text-align:center;font-size:13px}
+  table.grade tr.est td{background:#eef2ff;font-weight:700;padding:4px 3px}
+  .dica{font-size:11.5px;color:var(--tx2);margin:6px 0 0}
+  .modal{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:flex-end;justify-content:center;z-index:50}
+  .modal.on{display:flex}
+  .modal .box{background:#fff;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+  @media(min-width:600px){.modal{align-items:center}.modal .box{border-radius:16px}}
+  .modal h3{margin:0 0 10px;color:var(--az)}
+  .opc{display:block;border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+  .opc input{width:auto;margin-right:8px}
+  .opc small{display:block;color:var(--tx2);margin-left:26px}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:9px 14px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;z-index:60;pointer-events:none}
+  .toast.on{opacity:.95}
+  #avisoSalvo{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(560px,94vw);background:#0f172a;color:#fff;padding:12px 14px;border-radius:12px;font-size:14px;z-index:70;display:none;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+  #avisoSalvo.on{display:block}
+  #avisoSalvo .as-bts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  #avisoSalvo .as-b{background:#fff;color:#0f172a;border:0;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer}
+  #avisoSalvo .as-w{background:#25d366;color:#fff}
+  #avisoSalvo .as-x{background:#334155;color:#fff}
+  .mini{font-size:12px;padding:7px 10px}
+  .linha{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header>
+  <span class="salvo" id="salvo">salvo no aparelho</span>
+  <h1>Boletim Diário de Controle de Operação</h1>
+  <div class="sub" id="subtitulo">—</div>
+</header>
+
+<main>
+  <!-- Identificação -->
+  <section class="card">
+    <h2>Identificação</h2>
+    <div class="g2 gw" style="display:grid;gap:8px">
+      <div><label class="f" for="eta">ETA</label><input id="eta" placeholder="Nome da ETA" autocomplete="off"></div>
+      <div><label class="f" for="data">Data</label><input id="data" type="date"></div>
+      <div><label class="f">Turno</label>
+        <div class="seg" id="turnoSeg">
+          <button data-t="dia">06–18h</button><button data-t="noite">18–06h</button><button data-t="todo">Dia todo</button>
+        </div>
+      </div>
+    </div>
+    <div class="g3" style="margin-top:8px">
+      <div><label class="f" for="op1">Operador 1º turno</label><input id="op1" data-dia="op1" autocomplete="off"></div>
+      <div><label class="f" for="op2">Operador 2º turno</label><input id="op2" data-dia="op2" autocomplete="off"></div>
+      <div><label class="f" for="op3">Operador 3º turno</label><input id="op3" data-dia="op3" autocomplete="off"></div>
+    </div>
+  </section>
+
+  <!-- Modo -->
+  <section class="card">
+    <div class="linha">
+      <div class="seg" id="modoSeg" style="flex:1;max-width:360px">
+        <button data-m="hora">Por hora</button><button data-m="tabela">Tabela</button><button data-m="rodape">Rodapé</button>
+      </div>
+      <span class="dica" id="progresso"></span>
+    </div>
+  </section>
+
+  <!-- Por hora -->
+  <section class="card" id="vHora">
+    <div class="horas" id="horas"></div>
+    <div id="form"></div>
+    <div class="nav">
+      <button class="btn" id="ant">◀ Hora anterior</button>
+      <button class="btn pri" id="prox">Próxima hora ▶</button>
+    </div>
+  </section>
+
+  <!-- Tabela -->
+  <section class="card" id="vTabela" style="display:none">
+    <div class="tabwrap"><table class="grade" id="grade"></table></div>
+    <p class="dica">Pode digitar direto na tabela. Máx / Mín / Méd são calculados sozinhos.</p>
+  </section>
+
+  <!-- Rodapé -->
+  <section class="card" id="vRodape" style="display:none">
+    <h2>Rodapé do boletim — <span id="rodData"></span></h2>
+    <div class="g2">
+      <div><label class="f">Valor tratado</label><input data-rod="valor_tratado" inputmode="decimal"></div>
+      <div><label class="f">Utilizado sistema</label><input data-rod="utilizado_sistema" inputmode="decimal"></div>
+      <div><label class="f">Valor produzido</label><input data-rod="valor_produzido" inputmode="decimal"></div>
+      <div><label class="f">Horas trabalhadas</label><input data-rod="horas_trabalhadas" inputmode="decimal"></div>
+      <div><label class="f">Leitura horímetro</label><input data-rod="horimetro" autocomplete="off"></div>
+      <div><label class="f">Leitura macromedidor</label><input data-rod="macromedidor" autocomplete="off"></div>
+    </div>
+    <div class="grupo" style="margin-top:12px;border-top:1px solid var(--cz);padding-top:10px">
+      <h3>Densidade / concentração dos produtos</h3>
+      <div class="g2">
+        <div><label class="f">Barrilha – densidade</label><input data-rod="bar_dens" inputmode="decimal"></div>
+        <div><label class="f">Barrilha – concentração</label><input data-rod="bar_conc" inputmode="decimal"></div>
+        <div><label class="f">Ácido fluossilícico – densidade</label><input data-rod="aci_dens" inputmode="decimal"></div>
+        <div><label class="f">Ácido fluossilícico – concentração</label><input data-rod="aci_conc" inputmode="decimal"></div>
+        <div><label class="f">PAC – densidade</label><input data-rod="pac_dens" inputmode="decimal"></div>
+        <div><label class="f">PAC – concentração</label><input data-rod="pac_conc" inputmode="decimal"></div>
+      </div>
+    </div>
+    <div style="margin-top:10px"><label class="f">Observações</label><textarea data-rod="obs" placeholder="Ocorrências, paradas, lavagens, manutenção…"></textarea></div>
+    <div style="margin-top:8px"><label class="f">Visto</label><input data-rod="visto" autocomplete="off"></div>
+    <p class="dica">No turno da noite (18–06h) o rodapé usado é o do dia em que o turno começou.</p>
+  </section>
+
+  <section class="card">
+    <div class="linha">
+      <span class="dica">Os dados ficam salvos só neste aparelho/navegador.</span>
+      <span>
+        <button class="btn mini" id="bkp">Backup</button>
+        <button class="btn mini" id="rest">Restaurar</button>
+        <button class="btn mini" id="limpar">Limpar dia</button>
+      </span>
+    </div>
+    <input type="file" id="arqRest" accept=".json,application/json" style="display:none">
+  </section>
+</main>
+
+<div class="barra">
+  <button class="btn wa" id="bWa"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.7-.3-1.4-.7-2-1.3-.5-.5-1-1.1-1.3-1.7-.1-.2 0-.4.1-.5l.4-.5.3-.4v-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.6.6-.9 1.4-.9 2.2.1 1 .5 2 1.1 2.8 1.2 1.8 2.8 3.2 4.7 4 .5.2 1 .4 1.5.5.6.2 1.2.2 1.7.1.6-.1 1.4-.6 1.6-1.2.2-.5.2-1 .1-1.2l-.4-.3z"/></svg>WhatsApp</button>
+  <button class="btn pri" id="bPdf">PDF</button>
+  <button class="btn ok" id="bXls">Excel</button>
+</div>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h3 id="mTit">Compartilhar</h3>
+    <label class="opc"><input type="radio" name="esc" value="turno" checked><b id="oTurno">Turno atual</b><small id="oTurnoS"></small></label>
+    <label class="opc"><input type="radio" name="esc" value="dia"><b>Dia inteiro</b><small id="oDiaS"></small></label>
+    <label class="opc"><input type="radio" name="esc" value="dois"><b>Dois dias</b><small id="oDoisS"></small></label>
+    <div id="fmtWa" style="display:none;margin:4px 0 6px">
+      <label class="f">Mandar no WhatsApp como</label>
+      <div class="seg" id="fmtSeg">
+        <button data-f="pdf" class="on">PDF</button><button data-f="xlsx">Excel</button><button data-f="texto">Texto</button>
+      </div>
+      <p class="dica" id="fmtDica">No celular: escolha o WhatsApp na tela que abrir. No computador: o arquivo vai para Downloads e o WhatsApp abre para você anexar.</p>
+    </div>
+    <div class="nav">
+      <button class="btn" id="mCanc">Cancelar</button>
+      <button class="btn pri" id="mOk">Gerar e compartilhar</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ======================= definição do boletim ======================= */
+const GRUPOS = [
+  {id:"prod", nome:"Produção", campos:[
+    {k:"vol", r:"Volume tratado", u:"m³"}, {k:"vaz", r:"Vazão", u:"l/s"}, {k:"niv", r:"Nível reserv.", u:"m"}]},
+  {id:"ph", nome:"pH", campos:[
+    {k:"ph_b", r:"Bruta"}, {k:"ph_fc", r:"Floc/Coag"}, {k:"ph_d", r:"Deca"}, {k:"ph_f", r:"Final"}]},
+  {id:"fl", nome:"Flúor", u:"mg/L", campos:[{k:"fl_f", r:"Final"}]},
+  {id:"cor", nome:"Cor", u:"uC", campos:[{k:"cor_b", r:"Bruta"}, {k:"cor_d", r:"Deca"}, {k:"cor_f", r:"Final"}]},
+  {id:"tu", nome:"Turbidez", u:"NTU", campos:[
+    {k:"tu_b", r:"Bruta"}, {k:"tu_d", r:"Deca"}, {k:"tu_fi", r:"Filtro"}, {k:"tu_f", r:"Final"}]},
+  {id:"alc", nome:"Alcalinidade", u:"mg/L", campos:[{k:"al_b", r:"Bruta total"}, {k:"al_f", r:"Final total"}]},
+  {id:"cl", nome:"Residual cloro", u:"mg/L", campos:[{k:"cl_d", r:"Deca"}, {k:"cl_f", r:"Final"}]},
+  {id:"pac", nome:"PAC", quim:true, campos:[{k:"pac_t", r:"Tanque sol."}, {k:"pac_d", r:"Dosagem"}]},
+  {id:"bar", nome:"Barrilha", quim:true, campos:[{k:"bar_t", r:"Tanque sol."}, {k:"bar_d", r:"Dosagem"}]},
+  {id:"hip", nome:"Hipo", quim:true, campos:[{k:"hip_t", r:"Tanque sol."}, {k:"hip_d", r:"Dosagem"}]},
+  {id:"flq", nome:"Flúor (química)", curto:"Flúor", quim:true, campos:[{k:"flq_t", r:"Tanque sol."}, {k:"flq_d", r:"Dosagem"}]},
+  {id:"op", nome:"Operador", texto:true, campos:[{k:"op", r:"Operador", texto:true}]},
+];
+const CAMPOS = GRUPOS.flatMap(g => g.campos.map(c => Object.assign({g}, c)));
+const NUMS = CAMPOS.filter(c => !c.texto);
+const ROD = [["valor_tratado","Valor tratado"],["utilizado_sistema","Utilizado sistema"],["valor_produzido","Valor produzido"],
+  ["horas_trabalhadas","Horas trabalhadas"],["horimetro","Leitura horímetro"],["macromedidor","Leitura macromedidor"],
+  ["bar_dens","Barrilha – dens."],["bar_conc","Barrilha – conc."],["aci_dens","Ác. fluossilícico – dens."],
+  ["aci_conc","Ác. fluossilícico – conc."],["pac_dens","PAC – dens."],["pac_conc","PAC – conc."],["visto","Visto"]];
+const CHAVE = "boletim_operacao_v1";
+
+/* ======================= estado / armazenamento ======================= */
+let S = carregar();
+let st = {turno:"dia", modo:"hora", data:null, sel:null};   // sel = {d, h}
+
+function carregar(){
+  try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.dias) return s; } catch(e){}
+  return {eta:"", dias:{}};
+}
+let tSalvar = null;
+function salvar(){
+  clearTimeout(tSalvar);
+  tSalvar = setTimeout(() => {
+    try { localStorage.setItem(CHAVE, JSON.stringify(S)); marcaSalvo(); }
+    catch(e){ toast("Não consegui salvar no aparelho!"); }
+  }, 150);
+}
+function marcaSalvo(){
+  const el = document.getElementById("salvo");
+  const t = new Date();
+  el.textContent = "salvo " + String(t.getHours()).padStart(2,"0") + ":" + String(t.getMinutes()).padStart(2,"0");
+}
+function dia(d){ if(!S.dias[d]) S.dias[d] = {h:{}, rod:{}, auto:{}}; return S.dias[d]; }
+function getV(d,h,k){ const x = S.dias[d]; return x && x.h[h] ? (x.h[h][k] ?? "") : ""; }
+function setV(d,h,k,v){
+  const x = dia(d); x.h[h] = x.h[h] || {};
+  if (v === "") delete x.h[h][k]; else x.h[h][k] = v;
+  if (k === "vol") { x.auto[h] = false; }
+  if (k !== "op" && v !== "" && !x.h[h].op) {           // operador da linha = o da hora anterior
+    const ant = operadorAnterior(d, h); if (ant) x.h[h].op = ant;
+  }
+  if (k === "vaz") {                         // volume tratado = vazão × 3,6 (enquanto não for digitado à mão)
+    if (x.auto[h] !== false || !x.h[h].vol) {
+      const n = num(v);
+      if (n === null) { if (x.auto[h]) delete x.h[h].vol; }
+      else { x.h[h].vol = fmtNum(n * 3.6, 1); x.auto[h] = true; }
+    }
+  }
+  if (Object.keys(x.h[h]).length === 0) delete x.h[h];
+  salvar();
+}
+
+function operadorAnterior(d, h){
+  for (let i = 0; i < 30; i++) {
+    h--; if (h < 1) { d = addDias(d, -1); h = 24; }
+    const x = S.dias[d]; const v = x && x.h[h] && x.h[h].op;
+    if (v) return v;
+  }
+  return "";
+}
+function nomesOperadores(){
+  const n = new Set();
+  Object.values(S.dias).forEach(x => { ["op1","op2","op3"].forEach(k => x[k] && n.add(x[k])); Object.values(x.h || {}).forEach(l => l.op && n.add(l.op)); });
+  return [...n].sort();
+}
+
+/* ======================= utilidades ======================= */
+const $ = id => document.getElementById(id);
+function num(v){
+  if (v === null || v === undefined) return null;
+  const s = String(v).trim().replace(/\s/g,"").replace(",", ".");
+  if (s === "" || !/^-?\d*\.?\d+$/.test(s)) return null;
+  return parseFloat(s);
+}
+function fmtNum(n, casas){
+  if (n === null || n === undefined || isNaN(n)) return "";
+  let c = casas;
+  if (c === undefined) { const a = Math.abs(n); c = a >= 100 ? 1 : a >= 10 ? 2 : a >= 1 ? 2 : 3; }
+  return String(+n.toFixed(c)).replace(".", ",");
+}
+function addDias(d, n){ const t = new Date(d + "T12:00:00"); t.setDate(t.getDate() + n); return iso(t); }
+function iso(t){ return t.getFullYear() + "-" + String(t.getMonth()+1).padStart(2,"0") + "-" + String(t.getDate()).padStart(2,"0"); }
+function br(d){ const [a,m,x] = d.split("-"); return x + "/" + m + "/" + a; }
+function brc(d){ const [a,m,x] = d.split("-"); return x + "/" + m; }
+function hh(h){ return String(h).padStart(2,"0") + "h"; }
+function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 2200); }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+/* linhas (data + hora) de cada turno. Hora 24 = meia-noite do próprio dia. */
+function linhasTurno(turno, d){
+  const L = [];
+  if (turno === "dia") for (let h = 6; h <= 18; h++) L.push({d, h});
+  else if (turno === "noite") { for (let h = 18; h <= 24; h++) L.push({d, h}); const d2 = addDias(d,1); for (let h = 1; h <= 6; h++) L.push({d:d2, h}); }
+  else for (let h = 1; h <= 24; h++) L.push({d, h});
+  return L;
+}
+function status(d,h){
+  const n = NUMS.filter(c => getV(d,h,c.k) !== "").length;
+  return n === 0 ? "" : (getV(d,h,"vaz") !== "" && n >= 8 ? "cheia" : "parcial");
+}
+
+/* ======================= tela ======================= */
+function iniciar(){
+  const agora = new Date();
+  const h = agora.getHours();
+  if (h >= 6 && h < 18) { st.turno = "dia"; st.data = iso(agora); }
+  else { st.turno = "noite"; st.data = h < 6 ? addDias(iso(agora), -1) : iso(agora); }
+  $("eta").value = S.eta || "";
+  $("data").value = st.data;
+  // hora atual selecionada
+  const L = linhasTurno(st.turno, st.data);
+  const hAtual = h === 0 ? 24 : h;
+  const dAtual = h === 0 ? addDias(iso(agora), -1) : iso(agora);
+  st.sel = L.find(x => x.d === dAtual && x.h === hAtual) || L[0];
+
+  $("eta").addEventListener("input", e => { S.eta = e.target.value; salvar(); subtitulo(); });
+  $("data").addEventListener("change", e => { if (!e.target.value) return; st.data = e.target.value; st.sel = linhasTurno(st.turno, st.data)[0]; tudo(); });
+  document.querySelectorAll("#turnoSeg button").forEach(b => b.onclick = () => { st.turno = b.dataset.t; st.sel = linhasTurno(st.turno, st.data)[0]; tudo(); });
+  document.querySelectorAll("#modoSeg button").forEach(b => b.onclick = () => { st.modo = b.dataset.m; tudo(); });
+  ["op1","op2","op3"].forEach(k => $(k).addEventListener("input", e => { dia(st.data)[k] = e.target.value; salvar(); }));
+  document.querySelectorAll("[data-rod]").forEach(el => el.addEventListener("input", e => { dia(st.data).rod[el.dataset.rod] = e.target.value; salvar(); }));
+  $("ant").onclick = () => mover(-1);
+  $("prox").onclick = () => mover(1);
+  $("bPdf").onclick = () => abrirModal("pdf");
+  $("bXls").onclick = () => abrirModal("xlsx");
+  $("bWa").onclick = () => abrirModal("wa");
+  document.querySelectorAll("#fmtSeg button").forEach(b => b.onclick = () => {
+    fmtWa = b.dataset.f;
+    document.querySelectorAll("#fmtSeg button").forEach(x => x.classList.toggle("on", x === b));
+    $("fmtDica").textContent = fmtWa === "texto" ? "Abre o WhatsApp com o resumo já escrito; é só escolher o contato." : "No celular: escolha o WhatsApp na tela que abrir. No computador: o arquivo vai para Downloads e o WhatsApp abre para você anexar.";
+  });
+  $("mCanc").onclick = () => $("modal").classList.remove("on");
+  $("modal").onclick = e => { if (e.target.id === "modal") $("modal").classList.remove("on"); };
+  $("mOk").onclick = gerarCompartilhar;
+  $("bkp").onclick = backup;
+  $("rest").onclick = () => $("arqRest").click();
+  $("arqRest").onchange = restaurar;
+  $("limpar").onclick = () => {
+    if (!confirm("Apagar todos os dados de " + br(st.data) + " deste aparelho?")) return;
+    delete S.dias[st.data]; salvar(); tudo(); toast("Dia " + br(st.data) + " apagado");
+  };
+  tudo();
+}
+
+function subtitulo(){
+  const t = st.turno === "dia" ? "turno 06–18h" : st.turno === "noite" ? "turno 18h " + brc(st.data) + " → 06h " + brc(addDias(st.data,1)) : "dia inteiro";
+  $("subtitulo").textContent = (S.eta || "ETA") + " · " + br(st.data) + " · " + t;
+}
+
+function tudo(){
+  document.querySelectorAll("#turnoSeg button").forEach(b => b.classList.toggle("on", b.dataset.t === st.turno));
+  document.querySelectorAll("#modoSeg button").forEach(b => b.classList.toggle("on", b.dataset.m === st.modo));
+  $("vHora").style.display = st.modo === "hora" ? "" : "none";
+  $("vTabela").style.display = st.modo === "tabela" ? "" : "none";
+  $("vRodape").style.display = st.modo === "rodape" ? "" : "none";
+  $("data").value = st.data;
+  const x = S.dias[st.data] || {rod:{}};
+  ["op1","op2","op3"].forEach(k => $(k).value = x[k] || "");
+  document.querySelectorAll("[data-rod]").forEach(el => el.value = (x.rod || {})[el.dataset.rod] || "");
+  $("rodData").textContent = br(st.data);
+  subtitulo();
+  if (st.modo === "hora") { chips(); form(); }
+  if (st.modo === "tabela") grade();
+  progresso();
+}
+
+function progresso(){
+  const L = linhasTurno(st.turno, st.data);
+  const c = L.filter(x => status(x.d, x.h) === "cheia").length;
+  const p = L.filter(x => status(x.d, x.h) === "parcial").length;
+  $("progresso").textContent = c + "/" + L.length + " horas completas" + (p ? " · " + p + " parciais" : "");
+}
+
+function chips(){
+  const L = linhasTurno(st.turno, st.data);
+  const box = $("horas"); box.innerHTML = "";
+  L.forEach(x => {
+    const b = document.createElement("button");
+    b.className = "hora " + status(x.d, x.h) + (st.sel && st.sel.d === x.d && st.sel.h === x.h ? " sel" : "");
+    b.innerHTML = "<b>" + hh(x.h) + "</b><small>" + brc(x.d) + "</small>";
+    b.onclick = () => { st.sel = x; chips(); form(); };
+    box.appendChild(b);
+    if (b.classList.contains("sel")) setTimeout(() => b.scrollIntoView({inline:"center", block:"nearest", behavior:"smooth"}), 30);
+  });
+}
+
+function form(){
+  const {d, h} = st.sel;
+  const box = $("form");
+  let html = '<h2 style="margin-top:6px">' + hh(h) + " — " + br(d) + "</h2>";
+  let quim = false;
+  GRUPOS.forEach(g => {
+    if (g.quim && !quim) { quim = true; html += '<h2 style="margin-top:14px">Casa de química</h2>'; }
+    html += '<div class="grupo"><h3>' + (g.curto || g.nome) + (g.u ? " <span>(" + g.u + ")</span>" : "") + '</h3><div class="campos">';
+    g.campos.forEach(c => {
+      const v = getV(d,h,c.k);
+      const auto = c.k === "vol" && (S.dias[d] || {auto:{}}).auto[h] && v !== "";
+      if (c.texto) {
+        html += '<div style="grid-column:1/-1"><label class="f">Operador desta hora</label><input list="listaOp" autocomplete="off" style="text-align:left" data-k="' + c.k + '" value="' + esc(v) + '" placeholder="' + esc(operadorAnterior(d,h) || "Nome do operador") + '"></div>';
+        return;
+      }
+      html += '<div><label class="f">' + c.r + (c.u ? " (" + c.u + ")" : "") + (auto ? ' <span class="auto">auto</span>' : "") +
+              '</label><input inputmode="decimal" autocomplete="off" data-k="' + c.k + '" value="' + esc(v) + '"></div>';
+    });
+    html += "</div></div>";
+  });
+  box.innerHTML = html + '<datalist id="listaOp">' + nomesOperadores().map(n => '<option value="' + esc(n) + '">').join("") + "</datalist>";
+  box.querySelectorAll("input[data-k]").forEach(inp => {
+    inp.addEventListener("input", e => {
+      setV(d, h, inp.dataset.k, e.target.value.trim());
+      if (inp.dataset.k === "vaz") { const vi = box.querySelector('input[data-k="vol"]'); vi.value = getV(d,h,"vol"); }
+      const oi = box.querySelector('input[data-k="op"]'); if (oi && inp.dataset.k !== "op") oi.value = getV(d,h,"op");
+      progresso(); chipsStatus();
+    });
+    inp.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); const all = [...box.querySelectorAll("input[data-k]")]; const i = all.indexOf(inp); if (all[i+1]) all[i+1].focus(); else mover(1); }
+    });
+  });
+  const L = linhasTurno(st.turno, st.data);
+  const i = L.findIndex(x => x.d === d && x.h === h);
+  $("ant").disabled = i <= 0; $("prox").disabled = i >= L.length - 1;
+}
+function chipsStatus(){
+  const L = linhasTurno(st.turno, st.data);
+  [...$("horas").children].forEach((b, i) => {
+    const s = status(L[i].d, L[i].h);
+    b.classList.toggle("cheia", s === "cheia"); b.classList.toggle("parcial", s === "parcial");
+  });
+}
+function mover(n){
+  const L = linhasTurno(st.turno, st.data);
+  const i = L.findIndex(x => x.d === st.sel.d && x.h === st.sel.h);
+  const j = Math.max(0, Math.min(L.length - 1, i + n));
+  st.sel = L[j]; chips(); form(); window.scrollTo({top: $("vHora").offsetTop - 70, behavior: "smooth"});
+}
+
+function grade(){
+  const L = linhasTurno(st.turno, st.data);
+  let h1 = '<tr><th rowspan="2" style="left:0;z-index:3">Hora</th>', h2 = '<tr class="h2">';
+  GRUPOS.forEach(g => {
+    h1 += '<th colspan="' + g.campos.length + '">' + (g.curto || g.nome) + (g.u ? " (" + g.u + ")" : "") + "</th>";
+    g.campos.forEach(c => h2 += "<th>" + c.r + (c.u ? "<br>" + c.u : "") + "</th>");
+  });
+  let body = "";
+  L.forEach(x => {
+    body += '<tr><td class="hr">' + hh(x.h) + (st.turno === "noite" ? " <small>" + brc(x.d) + "</small>" : "") + "</td>";
+    CAMPOS.forEach(c => body += '<td><input ' + (c.texto ? 'style="width:110px;text-align:left" list="listaOpG"' : 'inputmode="decimal"') + ' data-d="' + x.d + '" data-h="' + x.h + '" data-k="' + c.k + '" value="' + esc(getV(x.d,x.h,c.k)) + '"></td>');
+    body += "</tr>";
+  });
+  ["Máx","Mín","Méd"].forEach((r, i) => {
+    body += '<tr class="est"><td class="hr">' + r + "</td>";
+    CAMPOS.forEach(c => body += '<td data-est="' + i + '" data-k="' + c.k + '"></td>');
+    body += "</tr>";
+  });
+  $("grade").innerHTML = "<thead>" + h1 + "</tr>" + h2 + "</tr></thead><tbody>" + body + "</tbody>";
+  if (!$("listaOpG")) { const dl = document.createElement("datalist"); dl.id = "listaOpG"; document.body.appendChild(dl); }
+  $("listaOpG").innerHTML = nomesOperadores().map(n => '<option value="' + esc(n) + '">').join("");
+  $("grade").querySelectorAll("input").forEach(inp => inp.addEventListener("input", e => {
+    setV(inp.dataset.d, +inp.dataset.h, inp.dataset.k, e.target.value.trim());
+    const q = k => $("grade").querySelector('input[data-d="' + inp.dataset.d + '"][data-h="' + inp.dataset.h + '"][data-k="' + k + '"]');
+    if (inp.dataset.k === "vaz") q("vol").value = getV(inp.dataset.d, +inp.dataset.h, "vol");
+    if (inp.dataset.k !== "op") q("op").value = getV(inp.dataset.d, +inp.dataset.h, "op");
+    estatGrade(); progresso();
+  }));
+  estatGrade();
+}
+function estat(L, k){
+  if (k === "op") return ["","",""];
+  const v = L.map(x => num(getV(x.d, x.h, k))).filter(n => n !== null);
+  if (!v.length) return ["","",""];
+  return [Math.max(...v), Math.min(...v), v.reduce((a,b) => a+b, 0) / v.length];
+}
+function estatGrade(){
+  const L = linhasTurno(st.turno, st.data);
+  const cache = {};
+  $("grade").querySelectorAll("td[data-est]").forEach(td => {
+    const k = td.dataset.k; cache[k] = cache[k] || estat(L, k);
+    const v = cache[k][+td.dataset.est]; td.textContent = v === "" ? "" : fmtNum(v);
+  });
+}
+
+/* ======================= escopos de exportação ======================= */
+function blocos(esc){
+  const d = st.data;
+  const nomeT = st.turno === "dia" ? "Turno 06–18h" : st.turno === "noite" ? "Turno 18–06h" : "Dia inteiro";
+  if (esc === "turno") return [{titulo: nomeT, dRod: d, linhas: linhasTurno(st.turno, d),
+                                datas: st.turno === "noite" ? br(d) + " 18h a " + br(addDias(d,1)) + " 06h" : br(d) + (st.turno === "dia" ? " 06h a 18h" : "")}];
+  if (esc === "dia") return [{titulo: "Dia inteiro", dRod: d, linhas: linhasTurno("todo", d), datas: br(d)}];
+  const d2 = addDias(d, 1);
+  return [{titulo:"Dia inteiro", dRod:d, linhas:linhasTurno("todo", d), datas:br(d)},
+          {titulo:"Dia inteiro", dRod:d2, linhas:linhasTurno("todo", d2), datas:br(d2)}];
+}
+let modoExp = "pdf", fmtWa = "pdf";
+function abrirModal(tipo){
+  modoExp = tipo;
+  $("mTit").textContent = tipo === "wa" ? "Enviar pelo WhatsApp" : "Compartilhar " + (tipo === "pdf" ? "PDF" : "Excel");
+  $("fmtWa").style.display = tipo === "wa" ? "" : "none";
+  const nomeT = st.turno === "dia" ? "Turno 06–18h" : st.turno === "noite" ? "Turno 18–06h" : "Dia inteiro (turno)";
+  $("oTurno").textContent = nomeT;
+  $("oTurnoS").textContent = blocos("turno")[0].datas;
+  $("oDiaS").textContent = br(st.data) + ", 01h a 24h";
+  $("oDoisS").textContent = br(st.data) + " e " + br(addDias(st.data,1)) + " (uma página/aba por dia)";
+  $("modal").classList.add("on");
+}
+async function gerarCompartilhar(){
+  const esc = document.querySelector('input[name="esc"]:checked').value;
+  const B = blocos(esc);
+  $("modal").classList.remove("on");
+  const eta = (S.eta || "ETA").trim();
+  const base = "Boletim_" + eta.replace(/[^\wÀ-ú]+/g, "_") + "_" + B[0].dRod.split("-").reverse().join("-") +
+               (esc === "turno" && st.turno !== "todo" ? (st.turno === "dia" ? "_turno_06-18h" : "_turno_18-06h") : esc === "dois" ? "_2dias" : "");
+  try {
+    let blob, nome;
+    const fmt = modoExp === "wa" ? fmtWa : modoExp;
+    if (fmt === "texto") { abrirWhats(resumoTexto(B)); return; }
+    if (fmt === "pdf") { blob = pdfBoletim(B); nome = base + ".pdf"; }
+    else { blob = xlsxBoletim(B); nome = base + ".xlsx"; }
+    if (modoExp === "wa") await mandarWhats(blob, nome, B);
+    else await compartilhar(blob, nome);
+  } catch (e) { console.error(e); toast("Erro ao gerar: " + e.message); }
+}
+/* resumo em texto para o WhatsApp */
+function resumoTexto(B){
+  const linhas = [];
+  B.forEach((b, bi) => {
+    const xd = S.dias[b.dRod] || {rod:{}};
+    if (bi) linhas.push("");
+    linhas.push("*BOLETIM DE OPERAÇÃO – " + (S.eta || "ETA") + "*");
+    linhas.push(b.titulo + " · " + b.datas);
+    const ops = ["op1","op2","op3"].map(k => xd[k]).filter(Boolean);
+    if (ops.length) linhas.push("Operadores: " + ops.join(", "));
+    const multi = new Set(b.linhas.map(x => x.d)).size > 1;
+    const preench = b.linhas.filter(x => status(x.d, x.h));
+    linhas.push("Horas lançadas: " + preench.length + "/" + b.linhas.length);
+    linhas.push("");
+    linhas.push("_Hora · Vazão l/s · pH final · Turb. final · Cor final · Cloro final · Flúor_");
+    preench.forEach(x => {
+      const g = k => getV(x.d, x.h, k) || "–";
+      linhas.push(hh(x.h) + (multi ? " " + brc(x.d) : "") + " · " + g("vaz") + " · " + g("ph_f") + " · " + g("tu_f") + " · " + g("cor_f") + " · " + g("cl_f") + " · " + g("fl_f"));
+    });
+    const e = k => { const v = estat(b.linhas, k); return v[0] === "" ? "–" : fmtNum(v[1]) + " / " + fmtNum(v[2]) + " / " + fmtNum(v[0]); };
+    linhas.push("");
+    linhas.push("*Mín / Méd / Máx*");
+    [["vaz","Vazão (l/s)"],["vol","Volume (m³/h)"],["ph_f","pH final"],["tu_b","Turbidez bruta"],["tu_f","Turbidez final"],
+     ["cor_f","Cor final"],["cl_f","Cloro final"],["fl_f","Flúor final"]].forEach(([k, n]) => linhas.push(n + ": " + e(k)));
+    const vol = b.linhas.map(x => num(getV(x.d, x.h, "vol"))).filter(v => v !== null);
+    if (vol.length) linhas.push("Volume tratado no período: " + fmtNum(vol.reduce((a, c) => a + c, 0), 1) + " m³");
+    const rod = xd.rod || {};
+    if (rod.horimetro) linhas.push("Horímetro: " + rod.horimetro);
+    if (rod.macromedidor) linhas.push("Macromedidor: " + rod.macromedidor);
+    if (rod.obs) { linhas.push(""); linhas.push("*Observações:* " + rod.obs); }
+  });
+  return linhas.join(String.fromCharCode(10));
+}
+function abrirWhats(texto){
+  texto = texto.split("\n").join(String.fromCharCode(10));
+  const url = (CELULAR ? "https://wa.me/?text=" : "https://web.whatsapp.com/send?text=") + encodeURIComponent(texto);
+  const w = window.open(url, "_blank");
+  if (!w) toast("O navegador bloqueou a janela do WhatsApp – permita pop-ups para esta página");
+}
+/* celular/tablet = usa a tela de compartilhar do aparelho; computador = salva em Downloads */
+const CELULAR = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+                (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+/* computador: abre a janela "Salvar como" já na pasta Downloads (o operador vê onde salvou);
+   se o navegador não tiver essa janela, baixa direto para a pasta de downloads do navegador */
+async function baixar(blob, nome){
+  if (!CELULAR && window.showSaveFilePicker) {
+    const ext = nome.split(".").pop().toLowerCase();
+    const tipos = {pdf:{"application/pdf":[".pdf"]},
+                   xlsx:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]},
+                   json:{"application/json":[".json"]}};
+    try {
+      const op = {suggestedName: nome, startIn: "downloads"};
+      if (tipos[ext]) op.types = [{description: ext.toUpperCase(), accept: tipos[ext]}];
+      const h = await window.showSaveFilePicker(op);
+      const w = await h.createWritable(); await w.write(blob); await w.close();
+      avisoSalvo(blob, h.name, "Salvo: " + h.name + " (na pasta escolhida na janela – normalmente Downloads)");
+      return true;
+    } catch (e) {
+      if (e.name === "AbortError") { toast("Cancelado – nada foi salvo"); return false; }
+      /* janela bloqueada (ex.: página aberta dentro de outro app): cai no download normal */
+    }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click();
+  setTimeout(() => a.remove(), 4000);
+  avisoSalvo(blob, nome, "Baixado: " + nome + " – pasta Downloads (no Chrome/Edge, Ctrl+J mostra a lista de downloads)");
+  return true;
+}
+/* aviso que fica na tela até fechar, com botão para abrir o arquivo e (opcional) o WhatsApp */
+function avisoSalvo(blob, nome, msg, whatsTexto){
+  let box = $("avisoSalvo");
+  if (!box) { box = document.createElement("div"); box.id = "avisoSalvo"; document.body.appendChild(box); }
+  const url = URL.createObjectURL(blob);
+  box.innerHTML = '<div class="as-msg"></div><div class="as-bts">' +
+    '<a class="as-b" target="_blank">Abrir arquivo</a>' +
+    (whatsTexto ? '<button class="as-b as-w">Abrir WhatsApp</button>' : '') +
+    '<button class="as-b as-x">Fechar</button></div>';
+  box.querySelector(".as-msg").textContent = msg;
+  const ab = box.querySelector("a.as-b"); ab.href = url;
+  if (!/\.pdf$/i.test(nome)) { ab.download = nome; ab.textContent = "Baixar de novo"; }
+  if (whatsTexto) box.querySelector(".as-w").onclick = () => abrirWhats(whatsTexto);
+  box.querySelector(".as-x").onclick = () => box.classList.remove("on");
+  box.classList.add("on");
+}
+async function tentarShare(blob, nome, texto){
+  if (!CELULAR) return false;
+  const file = new File([blob], nome, {type: blob.type});
+  if (!(navigator.canShare && navigator.canShare({files:[file]}))) return false;
+  try { await navigator.share({files:[file], text: texto}); return true; }
+  catch (e) { return e.name === "AbortError"; }      // cancelou = não faz mais nada
+}
+async function compartilhar(blob, nome){
+  if (await tentarShare(blob, nome, "Boletim " + (S.eta || ""))) return;
+  baixar(blob, nome);
+}
+async function mandarWhats(blob, nome, B){
+  const legenda = "Boletim de operação – " + (S.eta || "ETA") + " – " + B.map(b => b.titulo + " " + b.datas).join(" e ");
+  if (await tentarShare(blob, nome, legenda)) return;
+  // computador (ou celular sem compartilhar): salva em Downloads e abre o WhatsApp para anexar
+  const ok = await baixar(blob, nome);
+  if (!ok) return;
+  const texto = legenda + String.fromCharCode(10) + "(anexo: " + nome + ")";
+  avisoSalvo(blob, nome, "Arquivo salvo: " + nome + ". Clique em Abrir WhatsApp e anexe o arquivo pelo clipe.", texto);
+}
+function valorExp(d,h,k){ const v = getV(d,h,k); const n = num(v); return n === null ? v : n; }
+
+/* ======================= backup ======================= */
+function backup(){
+  const blob = new Blob([JSON.stringify(S, null, 1)], {type:"application/json"});
+  compartilhar(blob, "backup_boletim_" + iso(new Date()) + ".json");
+}
+function restaurar(e){
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const x = JSON.parse(r.result);
+      if (!x.dias) throw new Error("arquivo inválido");
+      Object.keys(x.dias).forEach(d => { S.dias[d] = x.dias[d]; });
+      if (x.eta && !S.eta) S.eta = x.eta;
+      salvar(); $("eta").value = S.eta; tudo(); toast("Backup restaurado (" + Object.keys(x.dias).length + " dias)");
+    } catch (err) { toast("Não consegui ler o backup"); }
+  };
+  r.readAsText(f); e.target.value = "";
+}
+
+/* ======================= Excel (.xlsx sem bibliotecas) ======================= */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b){ let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zip(arquivos){        // [{nome, dados(Uint8Array)}] sem compressão
+  const enc = new TextEncoder(); const partes = []; const central = []; let off = 0;
+  const agora = new Date();
+  const dosT = (agora.getHours() << 11) | (agora.getMinutes() << 5) | (agora.getSeconds() >> 1);
+  const dosD = ((agora.getFullYear() - 1980) << 9) | ((agora.getMonth() + 1) << 5) | agora.getDate();
+  arquivos.forEach(a => {
+    const nome = enc.encode(a.nome), d = a.dados, crc = crc32(d);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, dosT, true); h.setUint16(12, dosD, true); h.setUint32(14, crc, true);
+    h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, nome.length, true); h.setUint16(28, 0, true);
+    partes.push(new Uint8Array(h.buffer), nome, d);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+    c.setUint16(10, 0, true); c.setUint16(12, dosT, true); c.setUint16(14, dosD, true); c.setUint32(16, crc, true);
+    c.setUint32(20, d.length, true); c.setUint32(24, d.length, true); c.setUint16(28, nome.length, true);
+    c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), nome);
+    off += 30 + nome.length + d.length;
+  });
+  const tamC = central.reduce((s, x) => s + x.length, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, arquivos.length, true); e.setUint16(10, arquivos.length, true);
+  e.setUint32(12, tamC, true); e.setUint32(16, off, true);
+  return new Blob([...partes, ...central, new Uint8Array(e.buffer)], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+function colL(n){ let s = ""; n++; while (n > 0){ const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+function xesc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, ""); }
+/* estilos: 0 normal | 1 célula com borda | 2 cabeçalho azul | 3 subcabeçalho | 4 título | 5 negrito | 6 estatística | 7 texto c/ borda à esquerda | 8 hora */
+const XSTY = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+ '<fonts count="4"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><name val="Calibri"/></font>' +
+ '<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF1E3A8A"/><name val="Calibri"/></font></fonts>' +
+ '<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+ '<fill><patternFill patternType="solid"><fgColor rgb="FF1E3A8A"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDBEAFE"/></patternFill></fill>' +
+ '<fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/></patternFill></fill></fills>' +
+ '<borders count="2"><border/><border><left style="thin"><color rgb="FF94A3B8"/></left><right style="thin"><color rgb="FF94A3B8"/></right><top style="thin"><color rgb="FF94A3B8"/></top><bottom style="thin"><color rgb="FF94A3B8"/></bottom></border></borders>' +
+ '<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="9"><xf/>' +
+ '<xf borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+ '<xf fontId="2" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+ '<xf fontId="1" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+ '<xf fontId="3" applyFont="1"/>' +
+ '<xf fontId="1" applyFont="1"/>' +
+ '<xf fontId="1" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+ '<xf borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>' +
+ '<xf fontId="1" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+ '</cellXfs></styleSheet>';
+
+function folha(b){
+  const linhas = []; const merges = []; const alturas = {};
+  const put = (r, c, v, s) => { (linhas[r] = linhas[r] || [])[c] = {v, s}; };
+  const nC = 1 + CAMPOS.length;
+  const multiDia = new Set(b.linhas.map(x => x.d)).size > 1;
+  put(0, 0, "BOLETIM DIÁRIO DE CONTROLE DE OPERAÇÃO", 4); merges.push("A1:" + colL(nC - 1) + "1");
+  put(1, 0, "ETA:", 5); put(1, 1, S.eta || "", 0); merges.push("B2:H2");
+  put(1, 9, "Data:", 5); put(1, 10, b.datas, 0); merges.push("K2:P2");
+  put(1, 17, b.titulo, 5); merges.push("R2:X2");
+  const xd = S.dias[b.dRod] || {rod:{}};
+  put(2, 0, "Operador 1º turno:", 5); put(2, 3, xd.op1 || "", 0);
+  put(2, 9, "Operador 2º turno:", 5); put(2, 12, xd.op2 || "", 0);
+  put(2, 18, "Operador 3º turno:", 5); put(2, 21, xd.op3 || "", 0);
+  // cabeçalho em 2 linhas
+  const R1 = 4, R2 = 5;
+  put(R1, 0, "Hora", 2); put(R2, 0, "", 2); merges.push("A5:A6");
+  let c = 1;
+  const quimIni = 1 + CAMPOS.findIndex(x => x.g.quim);
+  const iVaz = CAMPOS.findIndex(x => x.k === "vaz"), iVol = CAMPOS.findIndex(x => x.k === "vol");
+  GRUPOS.forEach(g => {
+    put(R1, c, (g.curto || g.nome) + (g.u ? " (" + g.u + ")" : ""), 2);
+    for (let i = 1; i < g.campos.length; i++) put(R1, c + i, "", 2);
+    if (g.campos.length > 1) merges.push(colL(c) + (R1 + 1) + ":" + colL(c + g.campos.length - 1) + (R1 + 1));
+    g.campos.forEach((f, i) => put(R2, c + i, f.r + (f.u ? " (" + f.u + ")" : ""), 3));
+    c += g.campos.length;
+  });
+  put(R1 - 1, 1, "Registro diário de análise", 3); for (let i = 2; i < quimIni; i++) put(R1 - 1, i, "", 3);
+  merges.push(colL(1) + R1 + ":" + colL(quimIni - 1) + R1);
+  put(R1 - 1, quimIni, "Casa de química", 3); for (let i = quimIni + 1; i < nC - 1; i++) put(R1 - 1, i, "", 3);
+  merges.push(colL(quimIni) + R1 + ":" + colL(nC - 2) + R1);
+  alturas[R2] = 30;
+  let r = R2 + 1;
+  b.linhas.forEach(x => {
+    put(r, 0, hh(x.h) + (multiDia ? " " + brc(x.d) : ""), 8);
+    CAMPOS.forEach((f, i) => put(r, 1 + i, valorExp(x.d, x.h, f.k), f.texto ? 7 : 1));
+    // volume tratado = vazão × 3,6 (fórmula), salvo quando foi digitado à mão
+    const xx = S.dias[x.d] || {auto:{}};
+    if (xx.auto[x.h] !== false) {
+      const cV = colL(1 + iVaz) + (r + 1); const vol = num(getV(x.d, x.h, "vol"));
+      put(r, 1 + iVol, {f: 'IF(' + cV + '="","",ROUND(' + cV + '*3.6,1))', v: vol}, 1);
+    }
+    r++;
+  });
+  const lIni = R2 + 2, lFim = r;
+  ["MAX","MIN","AVERAGE"].forEach((fn, j) => {
+    put(r, 0, ["Máx","Mín","Méd"][j], 6);
+    CAMPOS.forEach((f, i) => {
+      if (f.texto) { put(r, 1 + i, "", 6); return; }
+      const e = estat(b.linhas, f.k)[j]; const c = colL(1 + i);
+      put(r, 1 + i, {f: 'IFERROR(' + (fn === "AVERAGE" ? "ROUND(" : "") + fn + "(" + c + lIni + ":" + c + lFim + ")" + (fn === "AVERAGE" ? ",3)" : "") + ',"")', v: e === "" ? null : +e.toFixed(3)}, 6);
+    });
+    r++;
+  });
+  r++;
+  // rodapé
+  put(r, 0, "Rodapé", 5); r++;
+  const ROW0 = r;
+  ROD.forEach(([k, nome], i) => {
+    const rr = ROW0 + (i % 7), cc = i < 7 ? 0 : 7;
+    put(rr, cc, nome, 7); merges.push(colL(cc) + (rr + 1) + ":" + colL(cc + 3) + (rr + 1));
+    for (let z = 1; z <= 3; z++) put(rr, cc + z, "", 7);
+    const v = xd.rod ? xd.rod[k] || "" : ""; const n = num(v);
+    put(rr, cc + 4, n === null ? v : n, 1); put(rr, cc + 5, "", 1); merges.push(colL(cc + 4) + (rr + 1) + ":" + colL(cc + 5) + (rr + 1));
+  });
+  put(ROW0, 14, "Observações", 3); for (let z = 15; z < nC; z++) put(ROW0, z, "", 3);
+  merges.push(colL(14) + (ROW0 + 1) + ":" + colL(nC - 1) + (ROW0 + 1));
+  put(ROW0 + 1, 14, (xd.rod && xd.rod.obs) || "", 7);
+  for (let rr = ROW0 + 1; rr <= ROW0 + 6; rr++) for (let z = 14; z < nC; z++) if (!(rr === ROW0 + 1 && z === 14)) put(rr, z, "", 7);
+  merges.push(colL(14) + (ROW0 + 2) + ":" + colL(nC - 1) + (ROW0 + 7));
+
+  let x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">';
+  x += '<sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="6" topLeftCell="B7" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>';
+  x += '<sheetFormatPr defaultRowHeight="15"/><cols><col min="1" max="1" width="' + (multiDia ? 11 : 7) + '" customWidth="1"/><col min="2" max="' + (nC - 1) + '" width="9" customWidth="1"/><col min="' + nC + '" max="' + nC + '" width="18" customWidth="1"/></cols><sheetData>';
+  linhas.forEach((ln, ri) => {
+    if (!ln) return;
+    x += '<row r="' + (ri + 1) + '"' + (alturas[ri] ? ' ht="' + alturas[ri] + '" customHeight="1"' : "") + ">";
+    ln.forEach((cel, ci) => {
+      if (!cel) return;
+      const ref = colL(ci) + (ri + 1);
+      if (cel.v && typeof cel.v === "object") x += '<c r="' + ref + '" s="' + cel.s + '"' + (cel.v.v === null || cel.v.v === undefined ? ' t="str"' : "") + "><f>" + xesc(cel.v.f) + "</f>" + (cel.v.v === null || cel.v.v === undefined ? "<v></v>" : "<v>" + cel.v.v + "</v>") + "</c>";
+      else if (typeof cel.v === "number") x += '<c r="' + ref + '" s="' + cel.s + '"><v>' + cel.v + "</v></c>";
+      else if (cel.v === "" || cel.v === null) x += '<c r="' + ref + '" s="' + cel.s + '"/>';
+      else x += '<c r="' + ref + '" s="' + cel.s + '" t="inlineStr"><is><t xml:space="preserve">' + xesc(cel.v) + "</t></is></c>";
+    });
+    x += "</row>";
+  });
+  x += "</sheetData>";
+  if (merges.length) x += '<mergeCells count="' + merges.length + '">' + merges.map(m => '<mergeCell ref="' + m + '"/>').join("") + "</mergeCells>";
+  x += '<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/></worksheet>';
+  return x;
+}
+function xlsxBoletim(B){
+  const enc = new TextEncoder();
+  const nomes = B.map((b, i) => (B.length > 1 ? brc(b.dRod).replace("/", "-") : b.titulo.replace(/[\\\/?*\[\]:]/g, "-")).slice(0, 31));
+  const arq = [];
+  arq.push({nome:"[Content_Types].xml", dados: enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+    B.map((b, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join("") + "</Types>")});
+  arq.push({nome:"_rels/.rels", dados: enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>')});
+  arq.push({nome:"xl/workbook.xml", dados: enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+    B.map((b, i) => '<sheet name="' + xesc(nomes[i]) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join("") + "</sheets></workbook>")});
+  arq.push({nome:"xl/_rels/workbook.xml.rels", dados: enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    B.map((b, i) => '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join("") +
+    '<Relationship Id="rId' + (B.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>')});
+  arq.push({nome:"xl/styles.xml", dados: enc.encode(XSTY)});
+  B.forEach((b, i) => arq.push({nome:"xl/worksheets/sheet" + (i + 1) + ".xml", dados: enc.encode(folha(b))}));
+  return zip(arq);
+}
+
+/* ======================= PDF (sem bibliotecas) ======================= */
+const HW = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const MAPA_W = {"–":0x96, "—":0x97, "•":0x95, "“":0x93, "”":0x94, "‘":0x91, "’":0x92, "…":0x85};
+function bytesWin(s){
+  const out = [];
+  for (const ch of String(s)) {
+    if (MAPA_W[ch]) { out.push(MAPA_W[ch]); continue; }
+    const c = ch.codePointAt(0);
+    out.push(c < 256 ? c : 63);
+  }
+  return out;
+}
+function largura(s, tam, negrito){
+  let w = 0;
+  for (const ch of String(s)) {
+    const base = ch.normalize("NFD")[0]; const c = base.codePointAt(0);
+    w += (c >= 32 && c <= 126) ? HW[c - 32] : 556;
+  }
+  return w / 1000 * tam * (negrito ? 1.06 : 1);
+}
+function pdfStr(s){
+  return "(" + bytesWin(s).map(b => b === 40 || b === 41 || b === 92 ? "\\" + String.fromCharCode(b) : String.fromCharCode(b)).join("") + ")";
+}
+function cortar(s, larg, tam, neg){
+  s = String(s);
+  if (largura(s, tam, neg) <= larg) return s;
+  while (s.length > 1 && largura(s + "…", tam, neg) > larg) s = s.slice(0, -1);
+  return s + "…";
+}
+function quebrar(txt, larg, tam){
+  const out = [];
+  String(txt || "").split(/\n/).forEach(par => {
+    let lin = "";
+    par.split(/\s+/).forEach(p => {
+      const t = lin ? lin + " " + p : p;
+      if (largura(t, tam) <= larg) lin = t; else { if (lin) out.push(lin); lin = p; }
+    });
+    out.push(lin);
+  });
+  return out;
+}
+function Pagina(W, H){
+  const ops = [];
+  const cor = c => [parseInt(c.slice(1,3),16)/255, parseInt(c.slice(3,5),16)/255, parseInt(c.slice(5,7),16)/255].map(v => v.toFixed(3)).join(" ");
+  return {
+    ops,
+    rect(x, y, w, h, fill, stroke){   // y a partir do topo
+      const yy = H - y - h;
+      if (fill) ops.push(cor(fill) + " rg " + x.toFixed(2) + " " + yy.toFixed(2) + " " + w.toFixed(2) + " " + h.toFixed(2) + " re f");
+      if (stroke) ops.push(cor(stroke) + " RG 0.4 w " + x.toFixed(2) + " " + yy.toFixed(2) + " " + w.toFixed(2) + " " + h.toFixed(2) + " re S");
+    },
+    text(x, y, s, tam, opt){            // y = linha de base a partir do topo
+      opt = opt || {};
+      const neg = !!opt.b; let xx = x;
+      if (opt.al === "c") xx = x - largura(s, tam, neg) / 2;
+      else if (opt.al === "r") xx = x - largura(s, tam, neg);
+      ops.push(cor(opt.c || "#0f172a") + " rg BT /" + (neg ? "F2" : "F1") + " " + tam + " Tf " + xx.toFixed(2) + " " + (H - y).toFixed(2) + " Td " + pdfStr(s) + " Tj ET");
+    }
+  };
+}
+function montarPdf(paginas, W, H){
+  const objs = [];
+  const add = s => { objs.push(s); return objs.length; };
+  add("<< /Type /Catalog /Pages 2 0 R >>");
+  add("PAGES");
+  add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+  add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  const kids = [];
+  paginas.forEach(p => {
+    const cont = p.ops.join("\n");
+    const c = add({stream: cont});
+    kids.push(add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + c + " 0 R >>"));
+  });
+  objs[1] = "<< /Type /Pages /Kids [" + kids.map(k => k + " 0 R").join(" ") + "] /Count " + kids.length + " >>";
+  const partes = []; let pos = 0; const offs = [];
+  const push = s => { const b = typeof s === "string" ? Uint8Array.from(s, ch => ch.charCodeAt(0) & 255) : s; partes.push(b); pos += b.length; };
+  push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  objs.forEach((o, i) => {
+    offs.push(pos);
+    if (typeof o === "object") {
+      const dados = Uint8Array.from(o.stream, ch => ch.charCodeAt(0) & 255);
+      push((i + 1) + " 0 obj\n<< /Length " + dados.length + " >>\nstream\n"); push(dados); push("\nendstream\nendobj\n");
+    } else push((i + 1) + " 0 obj\n" + o + "\nendobj\n");
+  });
+  const xref = pos;
+  let t = "xref\n0 " + (objs.length + 1) + "\n0000000000 65535 f \n";
+  offs.forEach(o => t += String(o).padStart(10, "0") + " 00000 n \n");
+  t += "trailer\n<< /Size " + (objs.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
+  push(t);
+  return new Blob(partes, {type:"application/pdf"});
+}
+function pdfBoletim(B){
+  const W = 842, H = 595, M = 22;
+  const pags = B.map(b => {
+    const p = Pagina(W, H);
+    const xd = S.dias[b.dRod] || {rod:{}};
+    const multiDia = new Set(b.linhas.map(x => x.d)).size > 1;
+    // título
+    p.rect(M, M, W - 2*M, 30, "#1e3a8a");
+    p.text(M + 10, M + 19.5, "BOLETIM DIÁRIO DE CONTROLE DE OPERAÇÃO", 12.5, {b:1, c:"#ffffff"});
+    p.text(W - M - 10, M + 13, "ETA: " + (S.eta || ""), 9.5, {b:1, c:"#ffffff", al:"r"});
+    p.text(W - M - 10, M + 25, b.titulo + " · " + b.datas, 8, {c:"#dbeafe", al:"r"});
+    let y = M + 36;
+    const opw = (W - 2*M) / 3;
+    ["op1","op2","op3"].forEach((k, i) => {
+      p.rect(M + i*opw, y, opw, 15, null, "#94a3b8");
+      p.text(M + i*opw + 4, y + 10.5, "Operador " + (i + 1) + "º turno: ", 7.5, {c:"#475569"});
+      p.text(M + i*opw + 4 + largura("Operador " + (i + 1) + "º turno: ", 7.5), y + 10.5, cortar(xd[k] || "", opw - 90, 8.5, true), 8.5, {b:1});
+    });
+    y += 21;
+    // tabela
+    const wH = multiDia ? 40 : 26;
+    const nc = CAMPOS.length;
+    const wOp = 58;
+    const wc = (W - 2*M - wH - wOp) / (nc - 1);
+    const xCol = j => M + wH + j*wc;          // operador é a última coluna
+    const wCol = j => CAMPOS[j].texto ? wOp : wc;
+    const hG = 11, hS = 19, nL = b.linhas.length;
+    const hL = Math.min(13, (H - y - hG*2 - hS - 3*12 - 118) / nL);
+    const quimIni = CAMPOS.findIndex(x => x.g.quim);
+    // faixa "Registro diário de análise" / "Casa de química"
+    p.rect(M, y, wH, hG*2 + hS, "#1e3a8a", "#94a3b8"); p.text(M + wH/2, y + hG + hS/2 + 3, "Hora", 7.5, {b:1, c:"#ffffff", al:"c"});
+    let x0 = M + wH;
+    p.rect(x0, y, wc*quimIni, hG, "#dbeafe", "#94a3b8"); p.text(x0 + wc*quimIni/2, y + 8, "Registro diário de análise", 7, {b:1, al:"c"});
+    p.rect(x0 + wc*quimIni, y, wc*(nc - 1 - quimIni), hG, "#dbeafe", "#94a3b8"); p.text(x0 + wc*quimIni + wc*(nc - 1 - quimIni)/2, y + 8, "Casa de química", 7, {b:1, al:"c"});
+    p.rect(xCol(nc - 1), y, wOp, hG, "#dbeafe", "#94a3b8");
+    y += hG;
+    let xc = x0;
+    GRUPOS.forEach(g => {
+      const w = g.texto ? wOp : wc * g.campos.length;
+      p.rect(xc, y, w, hG, "#1e3a8a", "#94a3b8");
+      let tg = (g.curto || g.nome) + (g.u ? " (" + g.u + ")" : "");
+      if (largura(tg, 6.3, true) > w - 2) tg = (g.curto || g.nome);          // sem a unidade se não couber
+      p.text(xc + w/2, y + 8, cortar(tg, w - 2, 6.3, true), 6.3, {b:1, c:"#ffffff", al:"c"});
+      g.campos.forEach((f, i) => {
+        const xx = xc + i*wc;
+        if (f.texto) { p.rect(xx, y + hG, wOp, hS, "#334d9e", "#94a3b8"); return; }
+        p.rect(xx, y + hG, wc, hS, "#334d9e", "#94a3b8");
+        const rotulo = (f.r === "Dosagem" ? "Dosag." : f.r) + (f.u ? " " + f.u : (g.u && largura((g.curto || g.nome) + " (" + g.u + ")", 6.3, true) > w - 2 ? " " + g.u : ""));
+        const partes = quebrar(rotulo, wc - 2, 5.6);
+        partes.slice(0, 2).forEach((t, j) => p.text(xx + wc/2, y + hG + 7.5 + j*6.8 - (partes.length === 1 ? -3.4 : 0), cortar(t, wc - 2, 5.6), 5.6, {c:"#ffffff", al:"c"}));
+      });
+      xc += w;
+    });
+    y += hG + hS;
+    b.linhas.forEach((ln, i) => {
+      const fundo = i % 2 ? "#f8fafc" : null;
+      p.rect(M, y, wH, hL, "#f1f5f9", "#cbd5e1");
+      p.text(M + wH/2, y + hL/2 + 2.6, hh(ln.h) + (multiDia ? " " + brc(ln.d) : ""), 7, {b:1, al:"c"});
+      CAMPOS.forEach((f, j) => {
+        const xx = xCol(j), w = wCol(j);
+        p.rect(xx, y, w, hL, fundo, "#cbd5e1");
+        const v = getV(ln.d, ln.h, f.k);
+        if (v !== "") p.text(xx + w/2, y + hL/2 + 2.6, cortar(v, w - 2, f.texto ? 6.5 : 7.2), f.texto ? 6.5 : 7.2, {al:"c"});
+      });
+      y += hL;
+    });
+    ["Máx","Mín","Méd"].forEach((nome, k) => {
+      p.rect(M, y, wH, 12, "#e0e7ff", "#cbd5e1"); p.text(M + wH/2, y + 8.6, nome, 7, {b:1, al:"c"});
+      CAMPOS.forEach((f, j) => {
+        const xx = xCol(j), w = wCol(j); p.rect(xx, y, w, 12, "#eef2ff", "#cbd5e1");
+        const e = estat(b.linhas, f.k)[k];
+        if (e !== "") p.text(xx + w/2, y + 8.6, cortar(fmtNum(e), w - 2, 7), 7, {b:1, al:"c"});
+      });
+      y += 12;
+    });
+    y += 6;
+    // rodapé: 2 colunas de campos + observações
+    const hR = 12.5, wLab = 92, wVal = 70, colW = wLab + wVal;
+    const rod = xd.rod || {};
+    ROD.forEach(([k, nome], i) => {
+      const cx = M + (i < 7 ? 0 : colW + 6), cy = y + (i % 7) * hR;
+      p.rect(cx, cy, wLab, hR, "#f1f5f9", "#cbd5e1"); p.text(cx + 3, cy + 8.8, nome, 6.8, {c:"#334155"});
+      p.rect(cx + wLab, cy, wVal, hR, null, "#cbd5e1"); p.text(cx + wLab + 3, cy + 8.8, cortar(rod[k] || "", wVal - 5, 7.5, true), 7.5, {b:1});
+    });
+    const ox = M + 2*colW + 14, ow = W - M - ox, oh = 7 * hR;
+    p.rect(ox, y, ow, 11, "#dbeafe", "#94a3b8"); p.text(ox + 4, y + 8, "Observações", 7.5, {b:1});
+    p.rect(ox, y + 11, ow, oh - 11, null, "#94a3b8");
+    quebrar(rod.obs || "", ow - 8, 7.5).slice(0, 7).forEach((t, i) => p.text(ox + 4, y + 21 + i*9, t, 7.5));
+    p.text(W - M, H - 9, "Gerado em " + new Date().toLocaleString("pt-BR"), 6, {c:"#94a3b8", al:"r"});
+    return p;
+  });
+  return montarPdf(pags, W, H);
+}
+
+iniciar();
+</script>
+</body>
+</html>
