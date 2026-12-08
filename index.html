@@ -73,7 +73,7 @@
   .opc small{display:block;color:var(--tx2);margin-left:26px}
   .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:9px 14px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;z-index:60;pointer-events:none}
   .toast.on{opacity:.95}
-  #avisoSalvo{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(560px,94vw);background:#0f172a;color:#fff;padding:12px 14px;border-radius:12px;font-size:14px;z-index:70;display:none;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+  #avisoSalvo{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);width:min(560px,94vw);background:#0f172a;color:#fff;padding:12px 14px;border-radius:12px;font-size:14px;z-index:70;display:none;box-shadow:0 6px 24px rgba(0,0,0,.3)}
   #avisoSalvo.on{display:block}
   #avisoSalvo .as-bts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
   #avisoSalvo .as-b{background:#fff;color:#0f172a;border:0;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer}
@@ -103,12 +103,7 @@
         </div>
       </div>
     </div>
-    <div class="g3" style="margin-top:8px">
-      <div><label class="f" for="op1">Operador 1º turno</label><input id="op1" data-dia="op1" autocomplete="off"></div>
-      <div><label class="f" for="op2">Operador 2º turno</label><input id="op2" data-dia="op2" autocomplete="off"></div>
-      <div><label class="f" for="op3">Operador 3º turno</label><input id="op3" data-dia="op3" autocomplete="off"></div>
-    </div>
-  </section>
+</section>
 
   <!-- Modo -->
   <section class="card">
@@ -339,7 +334,6 @@ function iniciar(){
   $("data").addEventListener("change", e => { if (!e.target.value) return; st.data = e.target.value; st.sel = linhasTurno(st.turno, st.data)[0]; tudo(); });
   document.querySelectorAll("#turnoSeg button").forEach(b => b.onclick = () => { st.turno = b.dataset.t; st.sel = linhasTurno(st.turno, st.data)[0]; tudo(); });
   document.querySelectorAll("#modoSeg button").forEach(b => b.onclick = () => { st.modo = b.dataset.m; tudo(); });
-  ["op1","op2","op3"].forEach(k => $(k).addEventListener("input", e => { dia(st.data)[k] = e.target.value; salvar(); }));
   document.querySelectorAll("[data-rod]").forEach(el => el.addEventListener("input", e => { dia(st.data).rod[el.dataset.rod] = e.target.value; salvar(); }));
   $("ant").onclick = () => mover(-1);
   $("prox").onclick = () => mover(1);
@@ -377,7 +371,6 @@ function tudo(){
   $("vRodape").style.display = st.modo === "rodape" ? "" : "none";
   $("data").value = st.data;
   const x = S.dias[st.data] || {rod:{}};
-  ["op1","op2","op3"].forEach(k => $(k).value = x[k] || "");
   document.querySelectorAll("[data-rod]").forEach(el => el.value = (x.rod || {})[el.dataset.rod] || "");
   $("rodData").textContent = br(st.data);
   subtitulo();
@@ -549,7 +542,7 @@ function resumoTexto(B){
     if (bi) linhas.push("");
     linhas.push("*BOLETIM DE OPERAÇÃO – " + (S.eta || "ETA") + "*");
     linhas.push(b.titulo + " · " + b.datas);
-    const ops = ["op1","op2","op3"].map(k => xd[k]).filter(Boolean);
+    const ops = [...new Set(b.linhas.map(x => getV(x.d, x.h, "op")).filter(Boolean))];
     if (ops.length) linhas.push("Operadores: " + ops.join(", "));
     const multi = new Set(b.linhas.map(x => x.d)).size > 1;
     const preench = b.linhas.filter(x => status(x.d, x.h));
@@ -727,9 +720,6 @@ function folha(b){
   put(1, 9, "Data:", 5); put(1, 10, b.datas, 0); merges.push("K2:P2");
   put(1, 17, b.titulo, 5); merges.push("R2:X2");
   const xd = S.dias[b.dRod] || {rod:{}};
-  put(2, 0, "Operador 1º turno:", 5); put(2, 3, xd.op1 || "", 0);
-  put(2, 9, "Operador 2º turno:", 5); put(2, 12, xd.op2 || "", 0);
-  put(2, 18, "Operador 3º turno:", 5); put(2, 21, xd.op3 || "", 0);
   // cabeçalho em 2 linhas
   const R1 = 4, R2 = 5;
   put(R1, 0, "Hora", 2); put(R2, 0, "", 2); merges.push("A5:A6");
@@ -928,13 +918,7 @@ function pdfBoletim(B){
     p.text(W - M - 10, M + 13, "ETA: " + (S.eta || ""), 9.5, {b:1, c:"#ffffff", al:"r"});
     p.text(W - M - 10, M + 25, b.titulo + " · " + b.datas, 8, {c:"#dbeafe", al:"r"});
     let y = M + 36;
-    const opw = (W - 2*M) / 3;
-    ["op1","op2","op3"].forEach((k, i) => {
-      p.rect(M + i*opw, y, opw, 15, null, "#94a3b8");
-      p.text(M + i*opw + 4, y + 10.5, "Operador " + (i + 1) + "º turno: ", 7.5, {c:"#475569"});
-      p.text(M + i*opw + 4 + largura("Operador " + (i + 1) + "º turno: ", 7.5), y + 10.5, cortar(xd[k] || "", opw - 90, 8.5, true), 8.5, {b:1});
-    });
-    y += 21;
+    y += 2;
     // tabela
     const wH = multiDia ? 40 : 26;
     const nc = CAMPOS.length;
