@@ -633,7 +633,14 @@ async function tentarShare(blob, nome, texto){
 }
 async function compartilhar(blob, nome){
   if (await tentarShare(blob, nome, "Boletim " + (S.eta || ""))) return;
-  baixar(blob, nome);
+  const ok = await baixar(blob, nome);
+  if (ok && CELULAR) avisoNaoCompartilha(blob, nome);
+}
+/* o Chrome do Android só compartilha direto PDF/imagem/texto; Excel tem que ir pelo anexo */
+function avisoNaoCompartilha(blob, nome){
+  avisoSalvo(blob, nome, "O celular não deixa compartilhar Excel direto. A planilha " + nome +
+    " foi salva em Downloads: toque em Abrir WhatsApp, escolha o contato e anexe pelo clipe > Documento > Downloads.",
+    "Boletim " + (S.eta || "") + " (planilha " + nome + " em anexo)");
 }
 async function mandarWhats(blob, nome, B){
   const legenda = "Boletim de operação – " + (S.eta || "ETA") + " – " + B.map(b => b.titulo + " " + b.datas).join(" e ");
@@ -642,7 +649,8 @@ async function mandarWhats(blob, nome, B){
   const ok = await baixar(blob, nome);
   if (!ok) return;
   const texto = legenda + String.fromCharCode(10) + "(anexo: " + nome + ")";
-  avisoSalvo(blob, nome, "Arquivo salvo: " + nome + ". Clique em Abrir WhatsApp e anexe o arquivo pelo clipe.", texto);
+  avisoSalvo(blob, nome, (CELULAR && /\.xlsx$/i.test(nome) ? "O celular não deixa compartilhar Excel direto. " : "") +
+    "Arquivo salvo em Downloads: " + nome + ". Toque em Abrir WhatsApp, escolha o contato e anexe pelo clipe > Documento.", texto);
 }
 function valorExp(d,h,k){ const v = getV(d,h,k); const n = num(v); return n === null ? v : n; }
 
