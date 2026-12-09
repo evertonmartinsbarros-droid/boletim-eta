@@ -247,6 +247,7 @@ function tipoParam(c){
   if (/^ph$/i.test(g.trim())) return /final/i.test(r) ? "ph_f" : "ph";
   if (/cloro/i.test(g)) return /final/i.test(r) ? "cl_f" : "cl";
   if (/fl[uú]or/i.test(g)) return "fl";
+  if (/^cor/i.test(g.trim())) return /final/i.test(r) ? "cor_f" : "";
   if (/turb/i.test(g)) return /filtro/i.test(r) ? "tu_filtro" : (/final/i.test(r) ? "tu_f" : "tu");
   return "";
 }
@@ -258,26 +259,30 @@ function conferir(c, v){
   if (!/^-?\d*,?\d+$/.test(v) && !/^-?\d+,$/.test(v)) return E("valor inválido");
   const t = tipoParam(c); if (!t) return null;
   const x = parseFloat(v.replace(",", "."));
-  const sv = v.indexOf(",") < 0;
   if (t === "ph" || t === "ph_f") {
-    if (x < 1 || x > 14) return E(sv ? "sem vírgula?" : "pH fora de 1–14");
-    if (sv) return E("sem vírgula");
+    if (x < 1 || x > 14) return E("pH fora de 1–14");
     if (x < 6 || x > 9) return A("pH fora de 6–9");
   } else if (t === "cl" || t === "cl_f") {
-    if (x > 10) return E(sv ? "sem vírgula?" : "cloro acima de 10");
-    if (sv) return E("sem vírgula");
+    if (x > 10) return E("cloro acima de 10");
     if (t === "cl_f" && (x < 0.5 || x > 2.5)) return A("fora de 0,5–2,5");
   } else if (t === "fl") {
-    if (x > 1) return E(sv ? "sem vírgula?" : "flúor acima de 1");
-    if (sv) return E("sem vírgula");
+    if (x > 1) return E("flúor acima de 1");
     if (x < 0.6 || x > 0.8) return A("fora de 0,6–0,8");
+  } else if (t === "cor_f") {
+    if (x > 15) return A("cor acima de 15");
   } else if (t === "tu_filtro" || t === "tu_f") {
-    if (x > 5) return E(sv ? "sem vírgula?" : "acima de 5");
-    if (sv) return E("sem vírgula");
+    if (x > 5) return E("acima de 5");
     if (t === "tu_filtro" && x > 0.5) return A("filtro acima de 0,5");
     if (t === "tu_f" && x > 2) return A("final acima de 2");
   }
   return null;
+}
+const CASAS2 = {ph:1, ph_f:1, cl:1, cl_f:1, fl:1, tu_filtro:1, tu_f:1};
+function completarCasas(inp, c, d, h){            // 8 -> 8,00 ; 7,5 -> 7,50 (ao sair do campo)
+  const v = inp.value.trim();
+  if (!CASAS2[tipoParam(c)] || !/^\d+(,\d?)?$/.test(v)) return;
+  const [a, b] = v.split(","); const nv = a + "," + ((b || "") + "00").slice(0, 2);
+  if (nv !== v) { inp.value = nv; setV(d, h, c.k, nv); }
 }
 function marcar(inp, c, msgEl){
   const r = conferir(c, inp.value);
@@ -514,6 +519,7 @@ function form(){
   box.querySelectorAll("input[data-k]").forEach(inp => {
     const cc = cDe(inp.dataset.k), me = inp.nextElementSibling && inp.nextElementSibling.classList.contains("vmsg") ? inp.nextElementSibling : null;
     marcar(inp, cc, me);
+    inp.addEventListener("change", () => { completarCasas(inp, cc, d, h); marcar(inp, cc, me); });
     inp.addEventListener("input", e => {
       setV(d, h, inp.dataset.k, e.target.value.trim()); marcar(inp, cc, me);
       if (inp.dataset.k === K.vaz) { const vi = box.querySelector("input[data-vol]"); if (vi) vi.value = fmtNum(volume(d,h), 1); }
@@ -574,7 +580,9 @@ function grade(){
   $("grade").innerHTML = "<thead>" + h1 + "</tr>" + h2 + "</tr></thead><tbody>" + body + "</tbody>";
   if (!$("listaOpG")) { const dl = document.createElement("datalist"); dl.id = "listaOpG"; document.body.appendChild(dl); }
   $("listaOpG").innerHTML = nomesOperadores().map(n => '<option value="' + esc(n) + '">').join("");
-  $("grade").querySelectorAll("input").forEach(inp => { const cg = CAMPOS.find(c => c.k === inp.dataset.k); marcar(inp, cg); inp.addEventListener("input", e => {
+  $("grade").querySelectorAll("input").forEach(inp => { const cg = CAMPOS.find(c => c.k === inp.dataset.k); marcar(inp, cg);
+    inp.addEventListener("change", () => { completarCasas(inp, cg, inp.dataset.d, +inp.dataset.h); marcar(inp, cg); estatGrade(); });
+    inp.addEventListener("input", e => {
     const d = inp.dataset.d, h = +inp.dataset.h;
     setV(d, h, inp.dataset.k, e.target.value.trim()); marcar(inp, cg);
     if (inp.dataset.k === K.vaz) { const td = $("grade").querySelector('td[data-vol="' + d + "|" + h + '"]'); if (td) td.textContent = fmtNum(volume(d, h), 1); }
