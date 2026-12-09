@@ -247,7 +247,7 @@ function tipoParam(c){
   if (/^ph$/i.test(g.trim())) return /final/i.test(r) ? "ph_f" : "ph";
   if (/cloro/i.test(g)) return /final/i.test(r) ? "cl_f" : "cl";
   if (/fl[uú]or/i.test(g)) return "fl";
-  if (/^cor/i.test(g.trim())) return /final/i.test(r) ? "cor_f" : "";
+  if (/^cor/i.test(g.trim())) return /final/i.test(r) ? "cor_f" : "cor";
   if (/turb/i.test(g)) return /filtro/i.test(r) ? "tu_filtro" : (/final/i.test(r) ? "tu_f" : "tu");
   return "";
 }
@@ -277,7 +277,7 @@ function conferir(c, v){
   }
   return null;
 }
-const CASAS2 = {ph:1, ph_f:1, cl:1, cl_f:1, fl:1, tu:1, tu_filtro:1, tu_f:1};
+const CASAS2 = {ph:1, ph_f:1, cl:1, cl_f:1, fl:1, cor:1, cor_f:1, tu:1, tu_filtro:1, tu_f:1};
 function completarCasas(inp, c, d, h){            // 8 -> 8,00 ; 7,5 -> 7,50 (ao sair do campo)
   const v = inp.value.trim();
   if (!CASAS2[tipoParam(c)] || !/^\d+(,\d?)?$/.test(v)) return;
