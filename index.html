@@ -33,6 +33,11 @@
   .horas{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin}
   .hora{flex:0 0 auto;min-width:54px;border:1px solid var(--bd);background:#fff;border-radius:10px;padding:6px 6px 5px;text-align:center;cursor:pointer;font:inherit}
   .hora b{display:block;font-size:15px}
+  input.v-err{background:#fee2e2!important;border-color:#dc2626!important;color:#991b1b;font-weight:700}
+  input.v-av{background:#ffedd5!important;border-color:#f97316!important;color:#9a3412;font-weight:700}
+  .vmsg{display:block;font-size:10.5px;line-height:1.2;margin-top:2px;font-weight:600}
+  .vmsg.v-err{color:#b91c1c}.vmsg.v-av{color:#c2410c}
+  .hora.erro{border:2px solid #dc2626}.hora.aviso{border:2px solid #f97316}
   .hora small{display:block;font-size:10px;color:var(--tx2)}
   .hora.cheia{background:var(--okbg);border-color:#86efac}
   .hora.parcial{background:var(--am);border-color:#fde047}
@@ -43,6 +48,7 @@
   .grupo h3 span{font-weight:400;color:var(--tx2)}
   .campos{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
   .campos input{text-align:center;font-size:16px;padding:9px 4px}
+  .campos label.f{min-height:2.6em;display:flex;align-items:flex-end;flex-wrap:wrap;column-gap:4px;line-height:1.25}
   .auto{font-size:10px;color:var(--ok)}
   .nav{display:flex;gap:8px;margin-top:12px}
   .btn{border:0;border-radius:10px;padding:11px 14px;font:inherit;font-weight:600;cursor:pointer;background:var(--cz);color:var(--tx)}
@@ -234,6 +240,56 @@ document.addEventListener("input", e => {
   el.value = el.value.replace(/\./g, ",");
   try { el.setSelectionRange(pos, pos); } catch(_){}
 }, true);
+/* ===== conferência dos lançamentos: erro de digitação (vermelho) e fora do padrão (laranja) ===== */
+function tipoParam(c){
+  if (!c || c.texto || c.quim) return "";
+  const g = String(c.grupo || ""), r = String(c.rotulo || "");
+  if (/^ph$/i.test(g.trim())) return /final/i.test(r) ? "ph_f" : "ph";
+  if (/cloro/i.test(g)) return /final/i.test(r) ? "cl_f" : "cl";
+  if (/fl[uú]or/i.test(g)) return "fl";
+  if (/turb/i.test(g)) return /filtro/i.test(r) ? "tu_filtro" : (/final/i.test(r) ? "tu_f" : "tu");
+  return "";
+}
+function conferir(c, v){
+  v = String(v == null ? "" : v).trim();
+  if (!v || !c || c.texto) return null;
+  const E = m => ({n: "v-err", m: m}), A = m => ({n: "v-av", m: m});
+  if ((v.match(/,/g) || []).length > 1) return E("2 vírgulas");
+  if (!/^-?\d*,?\d+$/.test(v) && !/^-?\d+,$/.test(v)) return E("valor inválido");
+  const t = tipoParam(c); if (!t) return null;
+  const x = parseFloat(v.replace(",", "."));
+  const sv = v.indexOf(",") < 0;
+  if (t === "ph" || t === "ph_f") {
+    if (x < 1 || x > 14) return E(sv ? "sem vírgula?" : "pH fora de 1–14");
+    if (sv) return E("sem vírgula");
+    if (x < 6 || x > 9) return A("pH fora de 6–9");
+  } else if (t === "cl" || t === "cl_f") {
+    if (x > 10) return E(sv ? "sem vírgula?" : "cloro acima de 10");
+    if (sv) return E("sem vírgula");
+    if (t === "cl_f" && (x < 0.5 || x > 2.5)) return A("fora de 0,5–2,5");
+  } else if (t === "fl") {
+    if (x > 1) return E(sv ? "sem vírgula?" : "flúor acima de 1");
+    if (sv) return E("sem vírgula");
+    if (x < 0.6 || x > 0.8) return A("fora de 0,6–0,8");
+  } else if (t === "tu_filtro" || t === "tu_f") {
+    if (x > 5) return E(sv ? "sem vírgula?" : "acima de 5");
+    if (sv) return E("sem vírgula");
+    if (t === "tu_filtro" && x > 0.5) return A("filtro acima de 0,5");
+    if (t === "tu_f" && x > 2) return A("final acima de 2");
+  }
+  return null;
+}
+function marcar(inp, c, msgEl){
+  const r = conferir(c, inp.value);
+  inp.classList.toggle("v-err", !!r && r.n === "v-err"); inp.classList.toggle("v-av", !!r && r.n === "v-av");
+  inp.title = r ? r.m : "";
+  if (msgEl) { msgEl.className = "vmsg " + (r ? r.n : ""); msgEl.textContent = r ? r.m : ""; }
+}
+function alertaHora(d, h){
+  let a = "";
+  for (const c of NUMS) { const r = conferir(c, getV(d,h,c.k)); if (r) { if (r.n === "v-err") return "erro"; a = "aviso"; } }
+  return a;
+}
 function MOD(){ return MODELOS[S.modelo]; }
 function D(){ return S.dados[S.modelo] || (S.dados[S.modelo] = {}); }      // dias do modelo atual
 
@@ -426,7 +482,7 @@ function chips(){
   const box = $("horas"); box.innerHTML = "";
   L.forEach(x => {
     const b = document.createElement("button");
-    b.className = "hora " + status(x.d, x.h) + (st.sel && st.sel.d === x.d && st.sel.h === x.h ? " sel" : "");
+    b.className = "hora " + status(x.d, x.h) + " " + alertaHora(x.d, x.h) + (st.sel && st.sel.d === x.d && st.sel.h === x.h ? " sel" : "");
     b.innerHTML = "<b>" + hh(x.h) + "</b><small>" + brc(x.d) + "</small>";
     b.onclick = () => { st.sel = x; chips(); form(); };
     box.appendChild(b);
@@ -447,16 +503,19 @@ function form(){
     g.campos.forEach(c => {
       const v = getV(d,h,c.k);
       html += '<div><label class="f">' + esc(g.so ? (c.u ? c.u : "valor") : c.r + (c.u ? " (" + c.u + ")" : "")) +
-              '</label><input inputmode="decimal" autocomplete="off" data-k="' + c.k + '" value="' + esc(v) + '"></div>';
-      if (c.k === K.vaz) html += '<div><label class="f">Volume tratado (m³) <span class="auto">auto</span></label><input data-vol disabled value="' + esc(fmtNum(volume(d,h), 1)) + '"></div>';
+              '</label><input inputmode="decimal" autocomplete="off" data-k="' + c.k + '" value="' + esc(v) + '"><small class="vmsg"></small></div>';
+      if (c.k === K.vaz) html += '<div><label class="f">Volume (m³) <span class="auto">auto</span></label><input data-vol disabled value="' + esc(fmtNum(volume(d,h), 1)) + '"></div>';
     });
     html += "</div></div>";
   });
   if (K.op) html += '<div class="grupo"><h3>Operador</h3><div class="campos"><div style="grid-column:1/-1"><label class="f">Operador desta hora</label><input list="listaOp" autocomplete="off" style="text-align:left" data-k="' + K.op + '" value="' + esc(getV(d,h,K.op)) + '" placeholder="' + esc(operadorAnterior(d,h) || "Nome do operador") + '"></div></div></div>';
   box.innerHTML = html + '<datalist id="listaOp">' + nomesOperadores().map(n => '<option value="' + esc(n) + '">').join("") + "</datalist>";
+  const cDe = k => CAMPOS.find(c => c.k === k);
   box.querySelectorAll("input[data-k]").forEach(inp => {
+    const cc = cDe(inp.dataset.k), me = inp.nextElementSibling && inp.nextElementSibling.classList.contains("vmsg") ? inp.nextElementSibling : null;
+    marcar(inp, cc, me);
     inp.addEventListener("input", e => {
-      setV(d, h, inp.dataset.k, e.target.value.trim());
+      setV(d, h, inp.dataset.k, e.target.value.trim()); marcar(inp, cc, me);
       if (inp.dataset.k === K.vaz) { const vi = box.querySelector("input[data-vol]"); if (vi) vi.value = fmtNum(volume(d,h), 1); }
       const oi = K.op && box.querySelector('input[data-k="' + K.op + '"]'); if (oi && inp.dataset.k !== K.op) oi.value = getV(d,h,K.op);
       progresso(); chipsStatus();
@@ -474,6 +533,7 @@ function chipsStatus(){
   [...$("horas").children].forEach((b, i) => {
     const s = status(L[i].d, L[i].h);
     b.classList.toggle("cheia", s === "cheia"); b.classList.toggle("parcial", s === "parcial");
+    const a = alertaHora(L[i].d, L[i].h); b.classList.toggle("erro", a === "erro"); b.classList.toggle("aviso", a === "aviso");
   });
 }
 function mover(n){
@@ -514,14 +574,14 @@ function grade(){
   $("grade").innerHTML = "<thead>" + h1 + "</tr>" + h2 + "</tr></thead><tbody>" + body + "</tbody>";
   if (!$("listaOpG")) { const dl = document.createElement("datalist"); dl.id = "listaOpG"; document.body.appendChild(dl); }
   $("listaOpG").innerHTML = nomesOperadores().map(n => '<option value="' + esc(n) + '">').join("");
-  $("grade").querySelectorAll("input").forEach(inp => inp.addEventListener("input", e => {
+  $("grade").querySelectorAll("input").forEach(inp => { const cg = CAMPOS.find(c => c.k === inp.dataset.k); marcar(inp, cg); inp.addEventListener("input", e => {
     const d = inp.dataset.d, h = +inp.dataset.h;
-    setV(d, h, inp.dataset.k, e.target.value.trim());
+    setV(d, h, inp.dataset.k, e.target.value.trim()); marcar(inp, cg);
     if (inp.dataset.k === K.vaz) { const td = $("grade").querySelector('td[data-vol="' + d + "|" + h + '"]'); if (td) td.textContent = fmtNum(volume(d, h), 1); }
     const q = K.op && $("grade").querySelector('input[data-d="' + d + '"][data-h="' + h + '"][data-k="' + K.op + '"]');
     if (q && inp.dataset.k !== K.op) q.value = getV(d, h, K.op);
     estatGrade(); progresso();
-  }));
+  }); });
   estatGrade();
 }
 function estat(L, k){
