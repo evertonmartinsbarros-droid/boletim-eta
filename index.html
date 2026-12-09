@@ -277,7 +277,7 @@ function conferir(c, v){
   }
   return null;
 }
-const CASAS2 = {ph:1, ph_f:1, cl:1, cl_f:1, fl:1, tu_filtro:1, tu_f:1};
+const CASAS2 = {ph:1, ph_f:1, cl:1, cl_f:1, fl:1, tu:1, tu_filtro:1, tu_f:1};
 function completarCasas(inp, c, d, h){            // 8 -> 8,00 ; 7,5 -> 7,50 (ao sair do campo)
   const v = inp.value.trim();
   if (!CASAS2[tipoParam(c)] || !/^\d+(,\d?)?$/.test(v)) return;
@@ -519,7 +519,7 @@ function form(){
   box.querySelectorAll("input[data-k]").forEach(inp => {
     const cc = cDe(inp.dataset.k), me = inp.nextElementSibling && inp.nextElementSibling.classList.contains("vmsg") ? inp.nextElementSibling : null;
     marcar(inp, cc, me);
-    inp.addEventListener("change", () => { completarCasas(inp, cc, d, h); marcar(inp, cc, me); });
+    const fim = () => { completarCasas(inp, cc, d, h); marcar(inp, cc, me); }; inp.addEventListener("change", fim); inp.addEventListener("blur", fim);
     inp.addEventListener("input", e => {
       setV(d, h, inp.dataset.k, e.target.value.trim()); marcar(inp, cc, me);
       if (inp.dataset.k === K.vaz) { const vi = box.querySelector("input[data-vol]"); if (vi) vi.value = fmtNum(volume(d,h), 1); }
@@ -581,7 +581,7 @@ function grade(){
   if (!$("listaOpG")) { const dl = document.createElement("datalist"); dl.id = "listaOpG"; document.body.appendChild(dl); }
   $("listaOpG").innerHTML = nomesOperadores().map(n => '<option value="' + esc(n) + '">').join("");
   $("grade").querySelectorAll("input").forEach(inp => { const cg = CAMPOS.find(c => c.k === inp.dataset.k); marcar(inp, cg);
-    inp.addEventListener("change", () => { completarCasas(inp, cg, inp.dataset.d, +inp.dataset.h); marcar(inp, cg); estatGrade(); });
+    const fim = () => { completarCasas(inp, cg, inp.dataset.d, +inp.dataset.h); marcar(inp, cg); estatGrade(); }; inp.addEventListener("change", fim); inp.addEventListener("blur", fim);
     inp.addEventListener("input", e => {
     const d = inp.dataset.d, h = +inp.dataset.h;
     setV(d, h, inp.dataset.k, e.target.value.trim()); marcar(inp, cg);
