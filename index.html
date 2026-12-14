@@ -155,6 +155,9 @@
       <h3 style="margin-top:12px">Colunas que aparecem para digitar</h3>
       <p class="dica">Marque as colunas que esta ETA usa (ex.: filtros/UFs). As desmarcadas ficam ocultas também no Excel.</p>
       <div id="colunas"></div>
+      <h3 style="margin-top:12px">Nomes das vazões, reservatórios e filtros</h3>
+      <p class="dica">Ex.: "Vazão Poço 2", "Reservatório Vila Nova", "Filtro A". Aparecem os das colunas marcadas acima. Em branco = nome da planilha. O nome aparece no app, no PDF e no cabeçalho do Excel.</p>
+      <div id="nomesCols"></div>
     </div>
   </section>
 
@@ -308,6 +311,11 @@ function bonito(s){
   return s.split(" ").map(w => SIGLAS[w.toUpperCase()] || w).join(" ");
 }
 const UNID = /^(l\/s|m3|m³|m|ml\/min|litros|kg\/h|ppm|ntu|uc|mg\/l)$/i;
+/* nomes que o operador dá às vazões e reservatórios (por planilha) */
+const RENOME_G = /vaz[ãa]o|reservat/i, RENOME_R = /^filtro\b/i;
+const renomeavel = c => !c.texto && (RENOME_G.test(c.grupo) || RENOME_R.test(String(c.rotulo || "")));
+const nomeOrig = c => RENOME_G.test(c.grupo) ? c.grupo : String(c.rotulo || "");   // o texto que o nome substitui
+function nomeCol(k){ const n = ((S.nomes || {})[S.modelo] || {})[k]; return n && String(n).trim() ? String(n).trim() : ""; }
 function montarCampos(){
   const m = MOD(); if (!m) return;
   const vis = S.visiveis[S.modelo] || {};
@@ -318,7 +326,10 @@ function montarCampos(){
     let r = c.rotulo, u = c.unid;
     if (UNID.test(r)) { u = u || r; r = ""; }
     if (/^litros$/i.test(u)) u = "L";
-    return Object.assign({}, c, {gnome: bonito(g), gu: gu.replace(/mg\/l/i, "mg/L"), r: bonito(r) || bonito(g), u: u.replace(/^l\/S$/i, "l/s")});
+    const nm = renomeavel(c) ? nomeCol(c.k) : "";
+    const noGrupo = nm && RENOME_G.test(c.grupo);
+    if (nm && !noGrupo) r = nm;                               // filtro: troca o subtítulo
+    return Object.assign({}, c, {gnome: noGrupo ? nm : bonito(g), gu: gu.replace(/mg\/l/i, "mg/L"), r: (nm && !noGrupo) ? nm : (bonito(r) || (noGrupo ? nm : bonito(g))), u: u.replace(/^l\/S$/i, "l/s")});
   });
   const op = CAMPOS.filter(c => c.texto); CAMPOS = CAMPOS.filter(c => !c.texto).concat(op);   // operador por último
   GRUPOS = [];
@@ -645,7 +656,24 @@ function telaObs(){
     const v = S.visiveis[S.modelo] = S.visiveis[S.modelo] || {};
     const c = m.campos.find(z => z.k === ch.dataset.col);
     if (ch.checked === !c.oculto) delete v[c.k]; else v[c.k] = ch.checked;
-    montarCampos(); salvar(); toast("Colunas atualizadas");
+    montarCampos(); salvar(); telaObs(); toast("Colunas atualizadas");
+  });
+  let hn = "";
+  m.campos.forEach(c => {
+    if (!renomeavel(c)) return;
+    if (!(c.k in vis ? vis[c.k] : !c.oculto)) return;           // só as colunas em uso
+    const o = bonito(nomeOrig(c));
+    hn += '<label style="display:block;margin:6px 0"><small>' + esc(o) + " (" + c.k + ")</small>" +
+          '<input type="text" data-nome="' + c.k + '" value="' + esc(nomeCol(c.k)) + '" placeholder="' + esc(o) + '"' +
+          ' style="width:100%;padding:9px;border:1px solid var(--bd);border-radius:10px;font-size:15px"></label>';
+  });
+  $("nomesCols").innerHTML = hn || '<p class="dica">Nenhuma vazão, reservatório ou filtro marcado acima.</p>';
+  $("nomesCols").querySelectorAll("input[data-nome]").forEach(inp => inp.oninput = () => {
+    S.nomes = S.nomes || {};
+    const n = S.nomes[S.modelo] = S.nomes[S.modelo] || {};
+    const v = inp.value.trim();
+    if (v) n[inp.dataset.nome] = v; else delete n[inp.dataset.nome];
+    montarCampos(); salvar();
   });
 }
 
@@ -913,6 +941,24 @@ function ajustarColunas(xml, mostrar, esconder){
     return "<cols>" + out.join("") + "</cols>";
   });
 }
+/* acha, acima da linha 1 de dados, a célula de cabeçalho de cada coluna renomeada e troca o texto */
+function cabecalhosRenomeados(m, arq){
+  const out = {};
+  const ss = (arq["xl/sharedStrings.xml"] || "").match(/<si>[\s\S]*?<\/si>/g) || [];
+  const txt = i => (ss[i] || "").replace(/<rPh[\s\S]*?<\/rPh>/g, "").replace(/<[^>]+>/g, "");
+  const norm = s => String(s || "").replace(/\s+/g, "").toUpperCase();
+  const xml = arq["xl/worksheets/sheet1.xml"];
+  m.campos.forEach(c => {
+    const nm = renomeavel(c) ? nomeCol(c.k) : ""; if (!nm) return;
+    const re = new RegExp('<c r="' + c.k + '([0-9]+)"([^>]*?)>(?:<f[^<]*</f>)?<v>([0-9]+)</v>', "g");
+    let mm;
+    while ((mm = re.exec(xml))) {
+      if (+mm[1] >= m.linhaIni || !/t="s"/.test(mm[2])) continue;
+      if (norm(txt(+mm[3])) === norm(nomeOrig(c))) { out[c.k + mm[1]] = RENOME_G.test(c.grupo) ? nm.toUpperCase() : nm; break; }
+    }
+  });
+  return out;
+}
 /* Excel = a própria aba do boletim da ETA (uma aba por dia: 07, 08...), só com os dados preenchidos */
 async function xlsxBoletim(B){
   const m = MOD(), arq = await arquivosModelo(S.modelo);
@@ -941,13 +987,16 @@ async function xlsxBoletim(B){
     });
     if (m.cab.dia) val[m.cab.dia] = +d.slice(8);
     if (m.cab.data) val[m.cab.data] = serial(m.dataModo === "dia" ? d : d.slice(0, 8) + "01");
-    if (m.cab.eta) val[m.cab.eta] = (S.eta || "").trim().toUpperCase();   // em branco = célula vazia (não usa o nome da planilha-modelo)
+    if (m.cab.eta) val[m.cab.eta] = (S.eta || "").trim().toUpperCase();
+    Object.assign(val, cabecalhosRenomeados(m, arq));   // em branco = célula vazia (não usa o nome da planilha-modelo)
     const obs = String(x.obs || "").split(/\r?\n/).filter(l => l.trim());
     const OL = m.obsLinhas;
     if (obs.length > OL.length) obs.splice(OL.length - 1, obs.length, obs.slice(OL.length - 1).join(" / "));
     obs.forEach((t, j) => val["A" + OL[j]] = t);
     let xml = preencherAba(arq["xl/worksheets/sheet1.xml"], val);
     xml = ajustarColunas(xml, mostrar, esconder);
+    /* linhas 6 e 7 (Operador 1/2/3 do turno) ficam ocultas: o operador já vai em cada linha de hora */
+    xml = xml.replace(/<row r="(6|7)"([^>]*?)(\/?)>/g, (mm, r, at, fim) => '<row r="' + r + '"' + at.replace(/\s*hidden="\d"/, "") + ' hidden="1"' + fim + ">");
     if (i > 0) xml = xml.replace(/\stabSelected="1"/, "");
     out.push({nome: "xl/worksheets/sheet" + (i + 1) + ".xml", dados: enc.encode(xml)});
     if (arq["xl/worksheets/_rels/sheet1.xml.rels"]) {
