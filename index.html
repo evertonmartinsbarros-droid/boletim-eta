@@ -336,14 +336,29 @@ function montarCampos(){
        tu_f: achar(/turb/i, /final/i), cor_f: achar(/^cor/i, /final/i), cl_f: achar(/cloro/i, /final/i), fl_f: achar(/fl[uú]or/i, /final/i)};
 }
 
-let tSalvar = null;
+/* grava na hora (o Safari do iPhone pode fechar a aba antes de um timer rodar) */
 function salvar(){
-  clearTimeout(tSalvar);
-  tSalvar = setTimeout(() => {
-    try { localStorage.setItem(CHAVE, JSON.stringify(S)); marcaSalvo(); }
-    catch(e){ toast("Não consegui salvar no aparelho!"); }
-  }, 150);
+  try { localStorage.setItem(CHAVE, JSON.stringify(S)); marcaSalvo(); }
+  catch(e){ toast("Não consegui salvar no aparelho!"); avisoArmazenamento(); }
 }
+function gravarJa(){ try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch(e){} }
+window.addEventListener("pagehide", gravarJa);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") gravarJa(); });
+/* pede ao navegador para não apagar os dados sozinho (Safari/Chrome) */
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
+function avisoArmazenamento(){
+  if (document.getElementById("avisoArm")) return;
+  const d = document.createElement("div");
+  d.id = "avisoArm";
+  d.style.cssText = "background:#c62828;color:#fff;padding:10px 12px;font-size:14px;line-height:1.35;text-align:center";
+  d.innerHTML = "<b>Este navegador NÃO está salvando os dados.</b><br>No iPhone: saia da Navegação Privada (abas do Safari → \"Privado\" → trocar para abas normais) " +
+                "e em Ajustes → Safari desligue \"Bloquear Todos os Cookies\". Use sempre o mesmo jeito de abrir (Safari OU ícone na tela de início).";
+  document.body.insertBefore(d, document.body.firstChild);
+}
+(function testaArmazenamento(){
+  try { localStorage.setItem("__teste_bol", "1"); if (localStorage.getItem("__teste_bol") !== "1") throw 0; localStorage.removeItem("__teste_bol"); }
+  catch(e){ if (document.body) avisoArmazenamento(); else document.addEventListener("DOMContentLoaded", avisoArmazenamento); }
+})();
 function marcaSalvo(){
   const el = document.getElementById("salvo");
   const t = new Date();
