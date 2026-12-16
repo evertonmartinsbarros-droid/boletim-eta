@@ -158,6 +158,9 @@
       <h3 style="margin-top:12px">Nomes das vazões, reservatórios e filtros</h3>
       <p class="dica">Ex.: "Vazão Poço 2", "Reservatório Vila Nova", "Filtro A". Aparecem os das colunas marcadas acima. Toque no nome e edite; apagando tudo volta o nome da planilha. O nome aparece no app, no PDF e no cabeçalho do Excel.</p>
       <div id="nomesCols"></div>
+      <h3 style="margin-top:12px">Produtos químicos: densidade e concentração</h3>
+      <p class="dica">Vão para o cabeçalho da planilha e entram no cálculo da dosagem (kg/h e ppm). Em branco = valor da planilha. Vale para todos os dias desta planilha até você mudar de novo.</p>
+      <div id="quimParams"></div>
     </div>
   </section>
 
@@ -667,6 +670,7 @@ function telaObs(){
           '<input type="text" data-nome="' + c.k + '" data-orig="' + esc(o) + '" value="' + esc(nomeCol(c.k) || o) + '" placeholder="' + esc(o) + '"' +
           ' style="width:100%;padding:9px;border:1px solid var(--bd);border-radius:10px;font-size:15px"></label>';
   });
+  telaQuim();
   $("nomesCols").innerHTML = hn || '<p class="dica">Nenhuma vazão, reservatório ou filtro marcado acima.</p>';
   $("nomesCols").querySelectorAll("input[data-nome]").forEach(inp => inp.oninput = () => {
     S.nomes = S.nomes || {};
@@ -675,6 +679,44 @@ function telaObs(){
     if (v && v !== inp.dataset.orig) n[inp.dataset.nome] = v; else delete n[inp.dataset.nome];   // igual ao original = sem nome próprio
     montarCampos(); salvar();
   });
+}
+
+/* densidade/concentração dos produtos químicos: células do cabeçalho da planilha (as fórmulas de dosagem usam essas células) */
+const QUIM_PARAM = {
+  padrao: [{nome: "PAC (coagulante)",            dens: ["EH12"],         dPad: "1200", conc: "EI14", cPad: "341,41"},
+           {nome: "Hidróxido de Cálcio",         dens: ["ER12"],         dPad: "1250", conc: "ES14", cPad: "362"},
+           {nome: "Hipoclorito",                 dens: ["FC12", "FD12"], dPad: "1250", conc: "FE14", cPad: "120"},
+           {nome: "Flúor",                       dens: ["FI12"],         dPad: "1,18", auto: "concentração calculada pela densidade"}],
+  pilao:  [{nome: "PAC Férrico (coagulante)",    dens: ["EB12"],         dPad: "1200", conc: "EC14", cPad: "341,41"},
+           {nome: "Hidróxido de Cálcio",         dens: ["EL12"],         dPad: "1250", conc: "EM14", cPad: "362"},
+           {nome: "Hipoclorito",                 dens: ["EW12", "EX12"], dPad: "1250", conc: "EY14", cPad: "120"},
+           {nome: "Flúor",                       dens: ["FC12"],         dPad: "1,18", auto: "concentração calculada pela densidade"}]
+};
+function quimVal(ref){ return ((S.quim || {})[S.modelo] || {})[ref] || ""; }
+function telaQuim(){
+  const L = QUIM_PARAM[S.modelo] || [];
+  const inp = (ref, pad, rot) => '<label style="flex:1;min-width:120px"><small>' + rot + ' (planilha: ' + esc(pad) + ')</small>' +
+    '<input inputmode="decimal" autocomplete="off" data-quim="' + ref + '" value="' + esc(quimVal(ref)) + '" placeholder="' + esc(pad) + '"' +
+    ' style="width:100%;padding:9px;border:1px solid var(--bd);border-radius:10px;font-size:15px"></label>';
+  $("quimParams").innerHTML = L.length ? L.map(p => '<div style="margin:8px 0"><b>' + esc(p.nome) + '</b><div style="display:flex;gap:8px;flex-wrap:wrap">' +
+      inp(p.dens[0], p.dPad, "Densidade") + (p.conc ? inp(p.conc, p.cPad, "Concentração") : '<small style="align-self:end;padding-bottom:10px">' + esc(p.auto) + "</small>") +
+      "</div></div>").join("") : '<p class="dica">Esta planilha não tem produtos químicos configurados.</p>';
+  $("quimParams").querySelectorAll("input[data-quim]").forEach(el => el.oninput = () => {
+    S.quim = S.quim || {};
+    const q = S.quim[S.modelo] = S.quim[S.modelo] || {};
+    const v = el.value.trim();
+    if (v && num(v) !== null) q[el.dataset.quim] = v; else delete q[el.dataset.quim];
+    el.classList.toggle("v-err", !!v && num(v) === null); el.title = v && num(v) === null ? "valor inválido" : "";
+    salvar();
+  });
+}
+function quimNaPlanilha(){                       // {ref: número} só do que o usuário mudou
+  const out = {};
+  (QUIM_PARAM[S.modelo] || []).forEach(p => {
+    const d = num(quimVal(p.dens[0])); if (d !== null) p.dens.forEach(r => out[r] = d);
+    const c = p.conc ? num(quimVal(p.conc)) : null; if (c !== null) out[p.conc] = c;
+  });
+  return out;
 }
 
 /* ======================= escopos de exportação ======================= */
@@ -1027,6 +1069,7 @@ async function xlsxBoletim(B){
     if (m.cab.dia) val[m.cab.dia] = +d.slice(8);
     if (m.cab.data) val[m.cab.data] = serial(m.dataModo === "dia" ? d : d.slice(0, 8) + "01");
     if (m.cab.eta) val[m.cab.eta] = (S.eta || "").trim().toUpperCase();
+    Object.assign(val, quimNaPlanilha());
     Object.assign(val, cabecalhosRenomeados(m, arq));   // em branco = célula vazia (não usa o nome da planilha-modelo)
     const obs = String(x.obs || "").split(/\r?\n/).filter(l => l.trim());
     const OL = m.obsLinhas;
