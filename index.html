@@ -156,7 +156,7 @@
       <p class="dica">Marque as colunas que esta ETA usa (ex.: filtros/UFs). As desmarcadas ficam ocultas também no Excel.</p>
       <div id="colunas"></div>
       <h3 style="margin-top:12px">Nomes das vazões, reservatórios e filtros</h3>
-      <p class="dica">Ex.: "Vazão Poço 2", "Reservatório Vila Nova", "Filtro A". Aparecem os das colunas marcadas acima. Em branco = nome da planilha. O nome aparece no app, no PDF e no cabeçalho do Excel.</p>
+      <p class="dica">Ex.: "Vazão Poço 2", "Reservatório Vila Nova", "Filtro A". Aparecem os das colunas marcadas acima. Toque no nome e edite; apagando tudo volta o nome da planilha. O nome aparece no app, no PDF e no cabeçalho do Excel.</p>
       <div id="nomesCols"></div>
     </div>
   </section>
@@ -664,7 +664,7 @@ function telaObs(){
     if (!(c.k in vis ? vis[c.k] : !c.oculto)) return;           // só as colunas em uso
     const o = bonito(nomeOrig(c));
     hn += '<label style="display:block;margin:6px 0"><small>' + esc(o) + " (" + c.k + ")</small>" +
-          '<input type="text" data-nome="' + c.k + '" value="' + esc(nomeCol(c.k)) + '" placeholder="' + esc(o) + '"' +
+          '<input type="text" data-nome="' + c.k + '" data-orig="' + esc(o) + '" value="' + esc(nomeCol(c.k) || o) + '" placeholder="' + esc(o) + '"' +
           ' style="width:100%;padding:9px;border:1px solid var(--bd);border-radius:10px;font-size:15px"></label>';
   });
   $("nomesCols").innerHTML = hn || '<p class="dica">Nenhuma vazão, reservatório ou filtro marcado acima.</p>';
@@ -672,7 +672,7 @@ function telaObs(){
     S.nomes = S.nomes || {};
     const n = S.nomes[S.modelo] = S.nomes[S.modelo] || {};
     const v = inp.value.trim();
-    if (v) n[inp.dataset.nome] = v; else delete n[inp.dataset.nome];
+    if (v && v !== inp.dataset.orig) n[inp.dataset.nome] = v; else delete n[inp.dataset.nome];   // igual ao original = sem nome próprio
     montarCampos(); salvar();
   });
 }
@@ -959,6 +959,43 @@ function cabecalhosRenomeados(m, arq){
   });
   return out;
 }
+/* estilo extra p/ célula com mais casas decimais que o formato fixo da coluna (0 / 0.0 / 0.00): mesmo estilo, formato 0.000 etc. */
+function estilosCasas(st){
+  const fm = {};
+  st.replace(/<numFmt numFmtId="([0-9]+)" formatCode="([^"]*)"/g, (mm, id, f) => { fm[id] = f; return mm; });
+  const FIXO = {1: "0", 2: "0.00"};
+  const abre = (st.match(/<cellXfs[^>]*>/) || [""])[0];
+  if (!abre) return {ajustar: s => s, xml: () => st};
+  const i0 = st.indexOf(abre) + abre.length, i1 = st.indexOf("</cellXfs>", i0);
+  const xfs = st.slice(i0, i1).match(/<xf[\s>][^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g) || [];
+  let prox = Math.max(170, ...Object.keys(fm).map(Number)) + 1;
+  const novosFmt = {}, novosXf = [], cache = {};
+  function ajustar(s, casas){
+    const xf = xfs[s]; if (!xf || !casas) return s;
+    const id = (xf.match(/numFmtId="([0-9]+)"/) || [0, "0"])[1];
+    const f = id === "1" || id === "2" ? FIXO[id] : fm[id];
+    if (!f || !/^0(\.0+)?$/.test(f)) return s;            // Geral e outros formatos ficam como estão
+    if (casas <= (f.split(".")[1] || "").length) return s;
+    const ch = s + "|" + casas; if (ch in cache) return cache[ch];
+    const code = "0." + "0".repeat(casas);
+    if (!(code in novosFmt)) novosFmt[code] = prox++;
+    let nx = xf.replace(/numFmtId="[0-9]+"/, 'numFmtId="' + novosFmt[code] + '"');
+    nx = /applyNumberFormat="/.test(nx) ? nx.replace(/applyNumberFormat="[0-9]"/, 'applyNumberFormat="1"') : nx.replace(/^<xf/, '<xf applyNumberFormat="1"');
+    novosXf.push(nx);
+    return (cache[ch] = xfs.length + novosXf.length - 1);
+  }
+  function xml(){
+    if (!novosXf.length) return st;
+    const nf = Object.keys(novosFmt).map(c => '<numFmt numFmtId="' + novosFmt[c] + '" formatCode="' + c + '"/>').join("");
+    let t = st.slice(0, i1) + novosXf.join("") + st.slice(i1);
+    t = t.replace(abre, abre.replace(/count="[0-9]+"/, 'count="' + (xfs.length + novosXf.length) + '"'));
+    if (/<numFmts[^>]*>/.test(t)) t = t.replace(/<numFmts([^>]*)>([\s\S]*?)<\/numFmts>/, (mm, at, inner) =>
+      "<numFmts" + at.replace(/count="[0-9]+"/, 'count="' + ((inner.match(/<numFmt /g) || []).length + Object.keys(novosFmt).length) + '"') + ">" + inner + nf + "</numFmts>");
+    else t = t.replace(/(<styleSheet[^>]*>)/, '$1<numFmts count="' + Object.keys(novosFmt).length + '">' + nf + "</numFmts>");
+    return t;
+  }
+  return {ajustar, xml};
+}
 /* Excel = a própria aba do boletim da ETA (uma aba por dia: 07, 08...), só com os dados preenchidos */
 async function xlsxBoletim(B){
   const m = MOD(), arq = await arquivosModelo(S.modelo);
@@ -973,9 +1010,10 @@ async function xlsxBoletim(B){
   });
   const out = [];
   const nomes = dias.map(d => d.slice(8));
+  const EC = estilosCasas(arq["xl/styles.xml"]);
   dias.forEach((d, i) => {
     const x = D()[d] || {h:{}};
-    const val = {};
+    const val = {}, casas = {};
     porDia[d].forEach(h => {
       const r = m.linhaIni + h - 1;
       m.campos.forEach(c => {
@@ -983,6 +1021,7 @@ async function xlsxBoletim(B){
         if (v === "") return;
         const n = num(v);
         val[c.k + r] = c.texto || n === null ? v : n;
+        if (!c.texto && n !== null) casas[c.k + r] = Math.min(4, (String(v).trim().split(/[,.]/)[1] || "").length);
       });
     });
     if (m.cab.dia) val[m.cab.dia] = +d.slice(8);
@@ -994,6 +1033,8 @@ async function xlsxBoletim(B){
     if (obs.length > OL.length) obs.splice(OL.length - 1, obs.length, obs.slice(OL.length - 1).join(" / "));
     obs.forEach((t, j) => val["A" + OL[j]] = t);
     let xml = preencherAba(arq["xl/worksheets/sheet1.xml"], val);
+    /* mais casas digitadas que o formato da coluna (ex.: turbidez 0,011 numa coluna 0,00 aparecia 0,01): a célula ganha as casas digitadas */
+    xml = xml.replace(/<c r="([A-Z]+[0-9]+)" s="([0-9]+)"/g, (mm, ref, s) => ref in casas ? '<c r="' + ref + '" s="' + EC.ajustar(+s, casas[ref]) + '"' : mm);
     xml = ajustarColunas(xml, mostrar, esconder);
     /* linhas 6 e 7 (Operador 1/2/3 do turno) ficam ocultas: o operador já vai em cada linha de hora */
     xml = xml.replace(/<row r="(6|7)"([^>]*?)(\/?)>/g, (mm, r, at, fim) => '<row r="' + r + '"' + at.replace(/\s*hidden="\d"/, "") + ' hidden="1"' + fim + ">");
@@ -1019,7 +1060,8 @@ async function xlsxBoletim(B){
     '<Relationship Id="rId' + (nA + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
     '<Relationship Id="rId' + (nA + 2) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>' +
     '<Relationship Id="rId' + (nA + 3) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/></Relationships>')});
-  ["xl/styles.xml", "xl/sharedStrings.xml", "xl/theme/theme1.xml"].forEach(n => out.push({nome: n, dados: enc.encode(arq[n])}));
+  out.push({nome: "xl/styles.xml", dados: enc.encode(EC.xml())});
+  ["xl/sharedStrings.xml", "xl/theme/theme1.xml"].forEach(n => out.push({nome: n, dados: enc.encode(arq[n])}));
   Object.keys(arq).filter(n => n.startsWith("b64:")).forEach(n => out.push({nome: n.slice(4), dados: Uint8Array.from(atob(arq[n]), c => c.charCodeAt(0))}));
   return zip(out);
 }
