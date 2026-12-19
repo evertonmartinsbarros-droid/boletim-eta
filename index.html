@@ -632,7 +632,25 @@ function grade(){
     if (q && inp.dataset.k !== K.op) q.value = getV(d, h, K.op);
     estatGrade(); progresso();
   }); });
+  if (!gradeNavOk) { $("grade").addEventListener("keydown", navGrade); gradeNavOk = true; }
   estatGrade();
+}
+/* setas (e Enter) navegam entre as células da tabela, como numa planilha */
+let gradeNavOk = false;
+function navGrade(e){
+  const inp = e.target, k = e.key;
+  if (!inp || inp.tagName !== "INPUT" || inp.dataset.k === undefined || !["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter"].includes(k)) return;
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const linhas = [...$("grade").querySelectorAll("tbody tr:not(.est)")];
+  const tr = inp.closest("tr"), i = linhas.indexOf(tr);
+  const cels = [...tr.querySelectorAll("input")], j = cels.indexOf(inp);
+  let alvo = null;
+  if (k === "ArrowUp" || (k === "Enter" && e.shiftKey)) { if (i > 0) alvo = linhas[i-1].querySelectorAll("input")[j]; }
+  else if (k === "ArrowDown" || k === "Enter") { if (i < linhas.length - 1) alvo = linhas[i+1].querySelectorAll("input")[j]; }
+  else if (k === "ArrowLeft") { if (inp.selectionStart === 0 && inp.selectionEnd === 0 && j > 0) alvo = cels[j-1]; else return; }
+  else if (k === "ArrowRight") { const n = inp.value.length; if (inp.selectionStart === n && inp.selectionEnd === n && j < cels.length - 1) alvo = cels[j+1]; else return; }
+  e.preventDefault();
+  if (alvo) { alvo.focus(); alvo.select(); alvo.scrollIntoView({block: "nearest", inline: "nearest"}); }
 }
 function estat(L, k){
   if (!k || k === K.op) return ["","",""];
